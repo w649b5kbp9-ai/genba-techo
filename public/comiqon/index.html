@@ -237,6 +237,9 @@
     display: flex; flex-direction: column; align-items: center; text-align: center;
     min-height: 224px;
   }
+  a.ach-card { text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+  a.ach-card:active { transform: scale(.98); }
+  .ach-share { font-size: .72rem; font-weight: 800; color: var(--badge-deep); }
   .ach-bronze { --badge-deep: #86562f; --badge-mid: #bd8660; --badge-pale: #e6cdb2; --badge-tint: #faf2e8; }
   .ach-silver { --badge-deep: #5f6b7d; --badge-mid: #a3aec0; --badge-pale: #d6dde7; --badge-tint: #f2f5f8; }
   .ach-gold   { --badge-deep: #8f6d14; --badge-mid: #c6a44a; --badge-pale: #e9d9a4; --badge-tint: #fbf6e0; }
@@ -1580,9 +1583,15 @@ function achCardHtml(a) {
       def.threshold + "</span>" +
       '<span class="ach-medal-unit">' + esc(def.unit) + "</span></span></span></span>";
   }
-  var h = '<article class="ach-card ' + (a.achieved ? "ach-" + def.tier : "locked") + '"' + cardStyle +
-    ' aria-label="実績 ' + esc(def.name) + (tierLabel ? "（" + tierLabel + "）" : "") +
-    (a.achieved ? " 達成済み" : " 未達成") + '">' +
+  /* 達成したバッジは押すとXで自慢できる */
+  var shareText = "🏅実績達成！\nこみっきゅおん！現場手帳で「" + def.name + "」を達成したよ✨" +
+    (a.date ? "\n（" + achDateText(a.date) + " 達成）" : "") +
+    "\n#こみっきゅおん #現場手帳\nhttps://genba.dol-navi.com/comiqon/";
+  var h = (a.achieved
+    ? '<a class="ach-card ach-' + def.tier + '"' + cardStyle +
+      ' href="https://x.com/intent/post?text=' + encodeURIComponent(shareText) +
+      '" target="_blank" rel="noopener noreferrer" aria-label="実績 ' + esc(def.name) + "（" + tierLabel + "）達成済み。Xで自慢する" + '">'
+    : '<article class="ach-card locked" aria-label="実績 ' + esc(def.name) + (tierLabel ? "（" + tierLabel + "）" : "") + ' 未達成">') +
     badge +
     '<span class="ach-tier" aria-hidden="true">' + esc(tierLabel) + "</span>" +
     '<span class="ach-name">' + esc(def.name) + "</span>" +
@@ -1595,9 +1604,10 @@ function achCardHtml(a) {
       "・あと" + a.remaining + def.unit + "</span></span>";
   } else {
     h += '<span class="ach-foot"><span class="ach-meta num">✓ ' +
-      (a.date ? achDateText(a.date) + " 達成" : "達成") + "</span></span>";
+      (a.date ? achDateText(a.date) + " 達成" : "達成") + "</span>" +
+      '<span class="ach-share">Xで自慢する ↗</span></span>';
   }
-  return h + "</article>";
+  return h + (a.achieved ? "</a>" : "</article>");
 }
 function achievementsHtml(events) {
   var list = computeAchievements(events);
@@ -2033,21 +2043,19 @@ function statsHtml(stats) {
     stats.monthly.map(function (m) {
       return '<div class="small" style="display:flex;align-items:center;gap:8px;margin-top:6px">' +
         '<span class="num bold" style="width:40px;flex:none">' + m.month + "月</span>" +
-        '<div class="bar"><i style="width:' + (m.total / maxMonth) * 100 + '%;background:#e3d3b8"></i>' +
-        '<i style="width:' + (m.attended / maxMonth) * 100 + '%;background:var(--accent)"></i></div>' +
+        '<div class="bar"><i style="width:' + (m.attended / maxMonth) * 100 + '%;background:var(--accent)"></i></div>' +
         '<span class="num bold" style="width:64px;flex:none;text-align:right">' + m.attended + " / " + m.total + "</span></div>";
     }).join("") +
-    '<p class="xs dim" style="margin:8px 0 0">濃い色が参加、薄茶がその月の登録済み公演数だよ。未来の月は発表され次第増えていくよ。</p></section>';
+    '<p class="xs dim" style="margin:8px 0 0">バーは推しカラーで、参加した数だよ。右の数字は参加／その月の登録済み公演数だね。未来の月は発表され次第増えていくよ。</p></section>';
   h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">曜日別の参加数</span>' +
     stats.weekday.map(function (w) {
       return '<div class="small" style="display:flex;align-items:center;gap:8px;margin-top:6px">' +
         '<span class="bold" style="width:40px;flex:none">' + w.label + "曜</span>" +
-        '<div class="bar"><i style="width:' + (w.total / maxWd) * 100 + '%;background:#e3d3b8"></i>' +
-        '<i style="width:' + (w.count / maxWd) * 100 + '%;background:#a17bd8"></i></div>' +
+        '<div class="bar"><i style="width:' + (w.count / maxWd) * 100 + '%;background:var(--accent)"></i></div>' +
         '<span class="num bold" style="width:88px;flex:none;text-align:right;white-space:nowrap">' +
         w.count + " / " + w.total + "現場</span></div>";
     }).join("") +
-    '<p class="xs dim" style="margin:8px 0 0">濃い色が参加、薄茶がその曜日の登録済み公演数だよ。未来の公演も含むよ。</p></section>';
+    '<p class="xs dim" style="margin:8px 0 0">バーは推しカラーで、参加した数だよ。右の数字は参加／その曜日の登録済み公演数だね。未来の公演も含むよ。</p></section>';
   h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">メンバー別チェキ</span>';
   if (stats.chekiSum === 0) {
     h += '<p class="small dim" style="margin:0">まだチェキの記録がないよ。現場リストで公演を開いて枚数を入れてみてね。</p>';
@@ -2061,18 +2069,6 @@ function statsHtml(stats) {
         (stats.chekiSum ? ((m.count / stats.chekiSum) * 100).toFixed(0) : 0) + "%）</span></div>";
     }).join("") +
     '<p class="num black" style="margin:8px 0 0;text-align:right">合計 ' + stats.chekiSum + " 枚</p>";
-  }
-  h += "</section>";
-  h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">券種別（チケット）</span>';
-  if (!stats.ticketKinds.length) {
-    h += '<p class="small dim" style="margin:0">まだチケットの記録がないよ。現場リストで公演を開いて券種を選んでみてね。</p>';
-  } else {
-    h += '<ul style="list-style:none;margin:0;padding:0">' +
-      stats.ticketKinds.map(function (t) {
-        return '<li class="dashed-row small" style="display:flex;justify-content:space-between;gap:16px;padding:8px 0">' +
-          '<span class="bold">' + esc(t.name) + '</span><span class="num bold">' + t.count + "回 ・ " + yen(t.sum) + "</span></li>";
-      }).join("") + "</ul>" +
-      '<p class="num black" style="margin:8px 0 0;text-align:right">チケット代合計 ' + yen(stats.ticketSum) + "</p>";
   }
   h += "</section>";
   h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">披露した曲</span>' +
@@ -2089,7 +2085,6 @@ function statsHtml(stats) {
         : "セトリがまだないよ。公演のあとにセトリが反映されると、ここに披露した曲の集計が出るよ。") +
       "</p>";
   } else {
-    var maxSong = songStats.songs[0].count;
     h += '<p class="small bold" style="margin:8px 0 0">' +
       "披露曲 " + songStats.songs.length + "曲 ・ のべ " + songStats.total + "回 ・ セトリ判明 " + songStats.shows + "公演</p>" +
       '<ol class="song-rank" style="list-style:none;margin:0;padding:0">' +
@@ -2099,7 +2094,6 @@ function statsHtml(stats) {
           '<span class="num black" style="flex:none;width:1.6rem;text-align:right;color:var(--accent)">' + (i + 1) + "</span>" +
           '<span style="flex:1;min-width:0"><span class="bold">' + esc(song.name) + "</span>" +
           '<span class="xs dim" style="display:block">最後 ' + fmtDate(song.lastDate) + "</span></span>" +
-          '<span style="flex:none;width:64px">' + barHtml(song.count, maxSong, "var(--accent)") + "</span>" +
           '<span class="num bold" style="flex:none;width:76px;text-align:right">' + song.count + "回（" + pct + "%）</span></li>";
       }).join("") + "</ol>";
   }
