@@ -7,6 +7,43 @@ export default {
     if (url.pathname.startsWith("/api/book/")) {
       return handleBookApi(request, env);
     }
+    // 公演予定データのプロキシ。配信元にCORSが無いため同一オリジンで中継し、
+    // クライアントはテキストとして受け取ってJSON部分だけを解析する
+    // （外部スクリプトを同一オリジンで実行しない）。
+    if (url.pathname === "/api/events") {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+          status: 405,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+      try {
+        const upstream = await fetch("https://dol-navi.com/events-data.js", {
+          cf: { cacheTtl: 300, cacheEverything: true },
+        });
+        if (!upstream.ok) throw new Error("upstream " + upstream.status);
+        const text = await upstream.text();
+        return new Response(text, {
+          status: 200,
+          headers: {
+            "content-type": "text/plain; charset=utf-8",
+            "cache-control": "public, max-age=300",
+            "x-content-type-options": "nosniff",
+          },
+        });
+      } catch (e) {
+        return new Response(JSON.stringify({ error: "events_unavailable" }), {
+          status: 502,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        });
+      }
+    }
+    if (url.pathname.startsWith("/api/")) {
+      return new Response(JSON.stringify({ error: "not_found" }), {
+        status: 404,
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+      });
+    }
     // トップ（/）はグループ選択ページ（public/index.html）。
     // グループ名だけのURLは、そのグループの手帳へ寄せる。
     if (url.pathname === '/comiqon') {

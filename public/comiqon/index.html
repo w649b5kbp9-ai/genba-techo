@@ -6,10 +6,10 @@
 <meta name="color-scheme" content="light" />
 <meta name="description" content="こみっきゅおん！の2027年の現場を記録する非公式ファンメイド手帳。参戦スタンプ・メンバー別チェキ・月間リザルト共有。公演予定とセトリは自動で取り込みます。" />
 <!-- ホーム画面に追加（PWA）: manifest・アイコンは公開版ドメイン側に置いてある -->
-<link rel="manifest" href="https://genba.dol-navi.com/comiqon/manifest.webmanifest" />
-<link rel="apple-touch-icon" href="https://genba.dol-navi.com/comiqon/apple-touch-icon.png" />
-<link rel="icon" type="image/png" sizes="192x192" href="https://genba.dol-navi.com/comiqon/icon-192.png" />
-<link rel="icon" type="image/png" sizes="512x512" href="https://genba.dol-navi.com/comiqon/icon-512.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
 <meta property="og:title" content="現場手帳2027" />
 <meta property="og:description" content="推しの現場、ぜんぶ記録しよ。参戦チェック・メンバー別チェキ・実績・月間リザルト。" />
 <meta property="og:type" content="website" />
@@ -86,7 +86,7 @@
   .chip {
     border: 2px solid var(--ink); background: var(--paper); border-radius: 999px;
     padding: 6px 12px; font-size: 13px; font-weight: 800; color: var(--text);
-    white-space: nowrap; min-height: 38px; box-shadow: 2px 2px 0 var(--frame-shadow);
+    white-space: nowrap; min-height: 44px; box-shadow: 2px 2px 0 var(--frame-shadow);
     transition: transform .08s ease, box-shadow .08s ease; text-decoration: none;
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
@@ -129,7 +129,7 @@
   .part-option-btn {
     font-size: 12px; font-weight: 700; color: var(--dim);
     border: 1.5px solid var(--border); border-radius: 999px; background: transparent;
-    padding: 4px 10px; min-height: 36px; white-space: nowrap;
+    padding: 4px 10px; min-height: 44px; white-space: nowrap;
     touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
   .part-option-btn:active { color: var(--accent); border-color: var(--accent); }
@@ -163,7 +163,7 @@
     border-radius: 12px; border: 2px solid var(--ink); background: var(--paper2);
     padding: 8px 12px; font-size: .875rem; margin-bottom: 12px;
   }
-  .notice button { padding: 4px 8px; font-size: 1.125rem; line-height: 1; min-height: 36px; }
+  .notice button { padding: 4px 8px; font-size: 1.125rem; line-height: 1; min-height: 44px; min-width: 44px; }
   /* ホーム画面追加の案内カード（推しカラーの着せ替えに連動） */
   .home-guide-card {
     display: flex; align-items: center; gap: 12px;
@@ -262,6 +262,8 @@
     -webkit-tap-highlight-color: transparent;
   }
   .cal-day .cal-num { font-size: .82rem; font-weight: 800; line-height: 1; }
+  /* 丸の有無で日付の位置がずれないよう、印の場所は常に同じ高さにする */
+  .cal-mark { height: 22px; display: flex; align-items: center; justify-content: center; }
   .cal-day.is-today { border: 2.5px solid var(--accent); }
   .cal-day.is-selected { background: var(--accent-soft); border-color: var(--accent); }
   .cal-day.is-empty { border: none; background: none; cursor: default; }
@@ -309,7 +311,7 @@
   .ach-card.locked {
     --badge-deep: #9a927f; --badge-mid: #c4bca9; --badge-pale: #ddd6c7; --badge-tint: #faf8f2;
     background: linear-gradient(180deg, #fffefb 0%, #faf8f2 100%);
-    box-shadow: 0 6px 16px rgba(84, 66, 42, .05); color: #8a8172;
+    box-shadow: 0 6px 16px rgba(84, 66, 42, .05); color: #5f5748;
   }
   .ach-badge-wrap { position: relative; display: flex; justify-content: center; padding-bottom: 14px; }
   /* メダルのリボン（控えめな2本の尾） */
@@ -372,7 +374,7 @@
   }
   .ach-stamp-glyph.is-long { font-size: 24px; }
   .ach-stamp-sub { font-size: 9px; font-weight: 700; letter-spacing: .34em; text-indent: .34em; line-height: 1; opacity: .85; }
-  .ach-card.locked .ach-stamp { border-color: #c9c2b4; color: #aaa193; background: none; opacity: 1; }
+  .ach-card.locked .ach-stamp { border-color: #c9c2b4; color: #7a7261; background: none; opacity: 1; }
   .ach-card.locked .ach-stamp::before { border-color: #d8d2c4; }
   .ach-tier {
     display: flex; align-items: center; gap: 8px; width: 100%; max-width: 120px;
@@ -381,14 +383,14 @@
   .ach-tier::before, .ach-tier::after { content: ""; flex: 1; height: 1px; background: var(--badge-pale); }
   .ach-name { margin-top: 8px; font-size: .9375rem; font-weight: 800; letter-spacing: .02em; line-height: 1.45; }
   .ach-desc { margin-top: 4px; font-size: .75rem; line-height: 1.65; color: var(--dim); overflow-wrap: anywhere; }
-  .ach-card.locked .ach-desc { color: #9a927f; }
+  .ach-card.locked .ach-desc { color: #655c4c; }
   .ach-foot { margin-top: auto; padding-top: 14px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .ach-meta {
     font-size: .75rem; font-weight: 700; letter-spacing: .04em; color: var(--badge-deep);
     border: 1px solid var(--badge-pale); background: rgba(255,255,255,.65);
     border-radius: 999px; padding: 4px 10px; white-space: nowrap;
   }
-  .ach-card.locked .ach-meta { border: none; background: none; padding: 0; color: #9a927f; }
+  .ach-card.locked .ach-meta { border: none; background: none; padding: 0; color: #655c4c; }
   .ach-bar { height: 5px; width: 100%; border-radius: 999px; background: #eae3d3; overflow: hidden; position: relative; }
   .ach-bar > i {
     position: absolute; inset: 0 auto 0 0; display: block; border-radius: 999px;
@@ -576,23 +578,109 @@ function normalizeOshi(list) {
 function emptyStore() {
   return { profile: { name: "", oshi: [] }, records: {}, manualEvents: [], onboardDismissed: false };
 }
+/* 壊れた保存データでも描画が落ちないよう、読み込み時に必ず正規化する */
+function isValidDateStr(d) {
+  if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  var dt = new Date(d + "T00:00:00");
+  return !isNaN(dt.getTime()) && dt.getFullYear() === Number(d.slice(0, 4)) &&
+    dt.getMonth() + 1 === Number(d.slice(5, 7)) && dt.getDate() === Number(d.slice(8, 10));
+}
+function clampChekiCount(v) {
+  var n = Number(v);
+  if (!isFinite(n)) return 0;
+  return Math.max(0, Math.min(999, Math.floor(n)));
+}
+function normalizeCheki(cheki) {
+  var out = {};
+  if (cheki && typeof cheki === "object" && !Array.isArray(cheki)) {
+    Object.keys(cheki).slice(0, 50).forEach(function (k) {
+      var n = clampChekiCount(cheki[k]);
+      if (n > 0) out[String(k).slice(0, 40)] = n;
+    });
+  }
+  return out;
+}
+function normalizeRecord(id, r) {
+  r = (r && typeof r === "object" && !Array.isArray(r)) ? r : {};
+  var ticket = (typeof r.ticket === "number" && isFinite(r.ticket) && r.ticket >= 0)
+    ? Math.min(10000000, Math.floor(r.ticket)) : null;
+  var kind = (["general", "tier", "named", "free", "other"].indexOf(r.ticketKind) >= 0) ? r.ticketKind
+    : (r.ticketKind === "dolnavi" ? "general" : null);
+  var kindName = (typeof r.ticketKindName === "string" && r.ticketKindName.trim())
+    ? r.ticketKindName.trim().slice(0, 60) : null;
+  if (kind === "free") { ticket = 0; kindName = "無料"; }
+  if (kind === "other") kindName = "その他";
+  if ((kind === "tier" || kind === "named") && !kindName) kind = ticket != null ? "other" : null;
+  if (kind === "general") kindName = kindName || "一般";
+  if (kind == null && ticket != null) { kind = "other"; kindName = "その他"; }
+  if (kind === "general" && ticket == null) { kind = null; kindName = null; }
+  if (kind === "tier" && ticket == null) kind = "named";
+  if (kind == null) { ticket = null; kindName = null; }
+  return {
+    eventId: String(id), attended: !!r.attended, planned: !!r.planned && !r.attended,
+    participation: (r.participation === "live" || r.participation === "tokuten") ? r.participation : "both",
+    cheki: normalizeCheki(r.cheki), ticket: ticket, ticketKind: kind, ticketKindName: kindName,
+    memo: typeof r.memo === "string" ? r.memo.slice(0, 5000) : ""
+  };
+}
+function normalizeRecords(records) {
+  var out = {};
+  if (Array.isArray(records)) {
+    records.slice(0, 5000).forEach(function (r) {
+      if (r && typeof r === "object" && r.eventId) out[String(r.eventId).slice(0, 200)] = normalizeRecord(r.eventId, r);
+    });
+  } else if (records && typeof records === "object") {
+    Object.keys(records).slice(0, 5000).forEach(function (k) {
+      out[String(k).slice(0, 200)] = normalizeRecord(k, records[k]);
+    });
+  }
+  return out;
+}
+function normalizeManualEvents(list) {
+  var out = [], seen = {};
+  if (!Array.isArray(list)) return out;
+  list.slice(0, 1000).forEach(function (e) {
+    if (!e || typeof e !== "object") return;
+    var id = typeof e.id === "string" ? e.id.slice(0, 200) : "";
+    var title = typeof e.title === "string" ? e.title.trim().slice(0, 300) : "";
+    if (!id || seen[id] || !title || !isValidDateStr(e.date)) return;
+    seen[id] = true;
+    out.push({
+      id: id, date: e.date, title: title,
+      venue: typeof e.venue === "string" ? e.venue.slice(0, 200) : "",
+      opening: typeof e.opening === "string" ? e.opening.slice(0, 20) : "",
+      startTime: typeof e.startTime === "string" ? e.startTime.slice(0, 20) : "",
+      price: null, tiers: [], ticketKinds: [], hasSales: false, url: "",
+      liveSlot: "", tokutenSlot: "",
+      kind: e.kind === "tokuten" ? "tokuten" : "live", manual: true
+    });
+  });
+  return out;
+}
+function normalizeBookData(data) {
+  data = (data && typeof data === "object" && !Array.isArray(data)) ? data : {};
+  var profile = (data.profile && typeof data.profile === "object") ? data.profile : {};
+  return {
+    profile: {
+      name: typeof profile.name === "string" ? profile.name.slice(0, 100) : "",
+      oshi: normalizeOshi(profile.oshi)
+    },
+    records: normalizeRecords(data.records),
+    manualEvents: normalizeManualEvents(data.manualEvents),
+    onboardDismissed: !!data.onboardDismissed
+  };
+}
 var store = emptyStore();
 try {
   var raw = localStorage.getItem(STORE_KEY);
   if (raw) {
     var parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object") {
-      store.profile = {
-        name: String((parsed.profile || {}).name || ""),
-        oshi: normalizeOshi((parsed.profile || {}).oshi)
-      };
-      store.records = (parsed.records && typeof parsed.records === "object" && !Array.isArray(parsed.records)) ? parsed.records : {};
-      store.manualEvents = Array.isArray(parsed.manualEvents) ? parsed.manualEvents : [];
-      store.onboardDismissed = !!parsed.onboardDismissed;
-    }
+    if (parsed && typeof parsed === "object") store = normalizeBookData(parsed);
   }
 } catch (e) { /* 読めなければ空から */ }
+var localGen = 0; /* 編集世代。同期送信中の編集を検知して再送するために使う */
 function save() {
+  if (!suppressSync) localGen += 1;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
   catch (e) { setNotice("記録を保存できなかったよ。ブラウザの設定を確認してね。"); }
   scheduleSync();
@@ -616,6 +704,11 @@ var showSyncCode = false;
 var confirmSyncAction = null; /* disconnect|delete */
 var syncTimer = null;
 var suppressSync = false;
+var syncInitPending = !!syncInfo; /* 初回同期が終わるまで実績お祝いを保留する */
+var syncErrorKind = ""; /* too_large|not_found|rate|network|server */
+var restoreCodeDraft = "";
+var restoreCodeFocus = false;
+var MAX_SYNC_BYTES = 590 * 1024;
 
 function saveSyncInfo() {
   try {
@@ -628,27 +721,45 @@ function bookData() {
     manualEvents: store.manualEvents, onboardDismissed: store.onboardDismissed };
 }
 function applyBookData(data) {
-  store.profile = {
-    name: String((data.profile || {}).name || ""),
-    oshi: normalizeOshi((data.profile || {}).oshi)
-  };
-  store.records = (data.records && typeof data.records === "object" && !Array.isArray(data.records)) ? data.records : {};
-  store.manualEvents = Array.isArray(data.manualEvents)
-    ? data.manualEvents.filter(function (e) { return e && e.id && e.date && e.title; }) : [];
-  store.onboardDismissed = !!data.onboardDismissed;
+  store = normalizeBookData(data);
   suppressSync = true; save(); suppressSync = false;
+}
+function normalizeCodeInput(code) {
+  /* 全角英数字・全角ハイフンも受け付ける */
+  return String(code || "").replace(/[Ａ-Ｚａ-ｚ０-９]/g, function (c) {
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  }).toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+function bookDataBytes(data) {
+  try { return new Blob([JSON.stringify(data)]).size; }
+  catch (e) { return JSON.stringify(data).length * 3; }
 }
 function bookApi(path, method, code, body) {
   var headers = { "content-type": "application/json" };
   if (code) headers.authorization = "Bearer " + code;
-  return fetch("/api/book/comiqon" + path, {
-    method: method, headers: headers,
-    body: body ? JSON.stringify(body) : undefined
-  }).then(function (res) {
+  var opts = { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined };
+  var timer = null;
+  if (typeof AbortController !== "undefined") {
+    var ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function () { ctrl.abort(); }, 15000);
+  }
+  return fetch("/api/book/comiqon" + path, opts).then(function (res) {
+    if (timer) clearTimeout(timer);
     return res.json().catch(function () { return {}; }).then(function (data) {
       return { status: res.status, data: data };
     });
+  }, function (err) {
+    if (timer) clearTimeout(timer);
+    throw err;
   });
+}
+function syncErrorText() {
+  if (syncErrorKind === "too_large") return "記録が大きすぎてサーバーに保存できてないよ（メモを減らすと保存できることがあるよ）。記録はこの端末に残ってるよ";
+  if (syncErrorKind === "not_found") return "サーバーにこの復旧コードの記録が見つからなかったよ（記録はこの端末に残ってるよ）";
+  if (syncErrorKind === "rate") return "少し待ってからもう一度保存してね（記録はこの端末に残ってるよ）";
+  if (syncErrorKind === "network") return "通信できなくてサーバーに保存できてないよ（記録はこの端末に残ってるよ）";
+  return "サーバーに保存できてないよ（記録はこの端末に残ってるよ）";
 }
 function scheduleSync() {
   if (!syncInfo || suppressSync) return;
@@ -658,33 +769,54 @@ function scheduleSync() {
   syncTimer = setTimeout(syncNow, 1200);
 }
 function syncNow() {
-  if (!syncInfo || syncStatus === "syncing") return;
+  if (!syncInfo) return;
+  if (syncStatus === "syncing") return; /* 完了時に世代差を見て再送する */
+  var data = bookData();
+  if (bookDataBytes(data) > MAX_SYNC_BYTES) {
+    syncStatus = "error"; syncErrorKind = "too_large"; renderSyncSection(); return;
+  }
   syncStatus = "syncing"; renderSyncSection();
-  var sentVersion = syncInfo.version;
-  bookApi("", "PUT", syncInfo.code, { data: bookData(), baseVersion: sentVersion })
+  var sentCode = syncInfo.code, sentVersion = syncInfo.version, sentGen = localGen;
+  bookApi("", "PUT", sentCode, { data: data, baseVersion: sentVersion })
     .then(function (r) {
+      if (!syncInfo || syncInfo.code !== sentCode) return; /* 切断・切替済みなら触らない */
       if (r.status === 200) {
         syncInfo.version = r.data.version;
         syncInfo.updatedAt = r.data.updatedAt;
+        syncErrorKind = "";
+        if (localGen !== sentGen) {
+          /* 送信中に編集された分は未送信。dirtyのまま再送する */
+          syncInfo.dirty = true; saveSyncInfo();
+          syncStatus = "idle";
+          renderSyncSection();
+          scheduleSync();
+          return;
+        }
         syncInfo.dirty = false; saveSyncInfo();
         syncStatus = "synced";
       } else if (r.status === 409) {
         syncConflict = { data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt };
         syncStatus = "conflict";
         setNotice("別の端末で記録が更新されてるよ。マイページのバックアップ欄で選んでね。");
-      } else if (r.status === 404) {
-        syncStatus = "error";
-        setNotice("サーバーにこの復旧コードの記録が見つからなかったよ。");
       } else {
         syncStatus = "error";
+        syncErrorKind = r.status === 404 ? "not_found" : r.status === 413 ? "too_large"
+          : r.status === 429 ? "rate" : "server";
+        if (r.status === 404) setNotice("サーバーにこの復旧コードの記録が見つからなかったよ。");
       }
       renderSyncSection();
     })
-    .catch(function () { syncStatus = "error"; renderSyncSection(); });
+    .catch(function () {
+      if (!syncInfo || syncInfo.code !== sentCode) return;
+      syncStatus = "error"; syncErrorKind = "network"; renderSyncSection();
+    });
 }
 function initSync() {
-  if (!syncInfo) return;
-  bookApi("", "GET", syncInfo.code).then(function (r) {
+  if (!syncInfo) { syncInitPending = false; return; }
+  var sentCode = syncInfo.code;
+  bookApi("", "GET", sentCode).then(function (r) {
+    syncInitPending = false;
+    if (!syncInfo || syncInfo.code !== sentCode) return;
     if (r.status === 200) {
       if (r.data.version > syncInfo.version) {
         if (syncInfo.dirty) {
@@ -695,56 +827,81 @@ function initSync() {
           applyBookData(r.data.data);
           syncInfo.version = r.data.version;
           syncInfo.updatedAt = r.data.updatedAt;
+          syncInfo.dirty = false;
           saveSyncInfo();
           syncStatus = "synced";
+          suppressCelebrationOnce = true;
           render();
           return;
         }
-      } else if (syncInfo.dirty) {
+      } else if (r.data.version < syncInfo.version || syncInfo.dirty) {
+        /* サーバー側が古い／未送信分がある時は、版を合わせて端末側を送り直す */
+        syncInfo.version = r.data.version;
+        syncInfo.dirty = true; saveSyncInfo();
+        syncStatus = "idle";
         syncNow(); return;
       } else {
         syncStatus = "synced";
       }
     } else if (r.status === 404) {
-      syncStatus = "error";
+      syncStatus = "error"; syncErrorKind = "not_found";
+    } else if (r.status === 429) {
+      syncStatus = "error"; syncErrorKind = "rate";
     }
     renderSyncSection();
-  }).catch(function () { syncStatus = "error"; renderSyncSection(); });
+    render(); /* お祝い保留が解けた分を判定する */
+  }).catch(function () {
+    syncInitPending = false;
+    if (!syncInfo || syncInfo.code !== sentCode) return;
+    syncStatus = "error"; syncErrorKind = "network"; renderSyncSection(); render();
+  });
 }
 function createSync() {
   if (syncStatus === "syncing") return;
+  var data = bookData();
+  if (bookDataBytes(data) > MAX_SYNC_BYTES) {
+    syncStatus = "error"; syncErrorKind = "too_large";
+    setNotice(syncErrorText()); renderSyncSection(); return;
+  }
   syncStatus = "syncing"; renderSyncSection();
-  bookApi("/create", "POST", null, { data: bookData() }).then(function (r) {
+  var sentGen = localGen;
+  bookApi("/create", "POST", null, { data: data }).then(function (r) {
     if (r.status === 200 && r.data.code) {
-      syncInfo = { code: r.data.code, version: r.data.version, updatedAt: r.data.updatedAt, dirty: false };
+      syncInfo = { code: r.data.code, version: r.data.version, updatedAt: r.data.updatedAt,
+        dirty: localGen !== sentGen };
       saveSyncInfo();
-      syncStatus = "synced";
+      syncStatus = "synced"; syncErrorKind = "";
       showSyncCode = true;
       setNotice("サーバー保存を始めたよ。復旧コードを大事にメモしてね。");
       render();
+      if (syncInfo.dirty) scheduleSync(); /* 作成中に編集された分を送る */
     } else {
       syncStatus = syncInfo ? "error" : "none";
-      setNotice(r.status === 429 ? "少し待ってからもう一度試してね。" : "サーバー保存を始められなかったよ。通信を確認してね。");
+      syncErrorKind = r.status === 413 ? "too_large" : r.status === 429 ? "rate" : "server";
+      setNotice(r.status === 429 ? "少し待ってからもう一度試してね。"
+        : r.status === 413 ? syncErrorText() : "サーバー保存を始められなかったよ。通信を確認してね。");
       renderSyncSection();
     }
   }).catch(function () {
-    syncStatus = syncInfo ? "error" : "none";
+    syncStatus = syncInfo ? "error" : "none"; syncErrorKind = "network";
     setNotice("サーバー保存を始められなかったよ。通信を確認してね。");
     renderSyncSection();
   });
 }
 function restoreSync(code) {
-  var normalized = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  var normalized = normalizeCodeInput(code);
   if (normalized.length !== 16) { setNotice("復旧コードは16文字だよ。入力を確認してね。"); return; }
   syncStatus = "syncing"; renderSyncSection();
   bookApi("", "GET", normalized).then(function (r) {
     if (r.status !== 200) {
       syncStatus = syncInfo ? "error" : "none";
+      syncErrorKind = r.status === 429 ? "rate" : "not_found";
       setNotice(r.status === 429 ? "少し待ってからもう一度試してね。" : "その復旧コードの記録は見つからなかったよ。");
       renderSyncSection();
       return;
     }
-    var hasLocal = Object.keys(store.records).length > 0 || store.manualEvents.length > 0;
+    var hasLocal = Object.keys(store.records).length > 0 || store.manualEvents.length > 0 ||
+      store.profile.oshi.length > 0 || !!store.profile.name;
     if (hasLocal) {
       pendingRestore = { code: normalized, data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt };
       syncStatus = syncInfo ? "idle" : "none";
@@ -753,7 +910,31 @@ function restoreSync(code) {
       finishRestore({ code: normalized, data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt });
     }
   }).catch(function () {
-    syncStatus = syncInfo ? "error" : "none";
+    syncStatus = syncInfo ? "error" : "none"; syncErrorKind = "network";
+    setNotice("通信できなかったよ。もう一度試してね。");
+    renderSyncSection();
+  });
+}
+/* 確認ダイアログ表示中にサーバーが更新されていたら、最新で再確認させる */
+function confirmRestore() {
+  if (!pendingRestore) return;
+  var p = pendingRestore;
+  syncStatus = "syncing"; renderSyncSection();
+  bookApi("", "GET", p.code).then(function (r) {
+    if (r.status !== 200) {
+      syncStatus = syncInfo ? "error" : "none"; syncErrorKind = "not_found";
+      setNotice("その復旧コードの記録は見つからなかったよ。");
+      renderSyncSection(); return;
+    }
+    if (r.data.version !== p.version) {
+      pendingRestore = { code: p.code, data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt };
+      syncStatus = syncInfo ? "idle" : "none";
+      setNotice("サーバーの記録が更新されてたよ。最新の内容でもう一度確認してね。");
+      render(); return;
+    }
+    finishRestore(p);
+  }).catch(function () {
+    syncStatus = syncInfo ? "error" : "none"; syncErrorKind = "network";
     setNotice("通信できなかったよ。もう一度試してね。");
     renderSyncSection();
   });
@@ -764,7 +945,9 @@ function finishRestore(p) {
   saveSyncInfo();
   pendingRestore = null;
   syncConflict = null;
-  syncStatus = "synced";
+  syncStatus = "synced"; syncErrorKind = "";
+  restoreCodeDraft = "";
+  suppressCelebrationOnce = true;
   setNotice("サーバーから記録を復旧したよ。");
   render();
 }
@@ -790,7 +973,7 @@ function syncSectionHtml() {
   } else {
     var statusText = syncStatus === "syncing" ? "保存中だよ…"
       : syncStatus === "conflict" ? "別の端末の記録と競合してるよ"
-      : syncStatus === "error" ? "サーバーに保存できてないよ（記録はこの端末に残ってるよ）"
+      : syncStatus === "error" ? syncErrorText()
       : "サーバーに保存済みだよ" + (syncInfo.updatedAt ? "（最終 " + fmtSyncTime(syncInfo.updatedAt) + "）" : "");
     h += '<p class="small bold" style="margin:8px 0 0">' + esc(statusText) + "</p>" +
       '<p class="small" style="margin:8px 0 0">復旧コード：<b class="num">' +
@@ -824,6 +1007,7 @@ function syncSectionHtml() {
       (syncInfo ? "別の復旧コードの記録に切り替える" : "復旧コードで記録を取り戻す") + "</label>" +
       '<div style="display:flex;gap:6px">' +
       '<input id="sync-restore-code" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" ' +
+      'autocapitalize="characters" autocorrect="off" spellcheck="false" value="' + esc(restoreCodeDraft) + '" ' +
       'style="flex:1;min-height:48px;text-transform:uppercase">' +
       '<button type="button" class="chip" data-act="sync-restore" style="min-height:48px;flex:none">復旧する</button></div>';
   }
@@ -848,7 +1032,21 @@ function syncSectionHtml() {
 }
 function renderSyncSection() {
   var el = document.getElementById("sync-section");
-  if (el) el.outerHTML = syncSectionHtml();
+  if (!el) return;
+  var input = document.getElementById("sync-restore-code");
+  if (input) {
+    restoreCodeDraft = input.value;
+    restoreCodeFocus = document.activeElement === input;
+  }
+  el.outerHTML = syncSectionHtml();
+  if (restoreCodeFocus) {
+    var next = document.getElementById("sync-restore-code");
+    if (next) {
+      next.focus();
+      try { next.setSelectionRange(next.value.length, next.value.length); } catch (e) { /* 無視 */ }
+    }
+    restoreCodeFocus = false;
+  }
 }
 
 /* 参加形態: both=LIVE＋特典会（既存記録の既定）/ live=LIVEのみ / tokuten=特典会のみ */
@@ -856,36 +1054,27 @@ function normalizeParticipation(v) {
   return (v === "live" || v === "tokuten") ? v : "both";
 }
 function getRec(id) {
-  var r = store.records[id];
-  if (!r) return { eventId: id, attended: false, planned: false, participation: "both", cheki: {}, ticket: null, ticketKind: null, ticketKindName: null, memo: "" };
-  var ticket = typeof r.ticket === "number" ? r.ticket : null;
-  var kind = null, kindName = (typeof r.ticketKindName === "string" && r.ticketKindName) ? r.ticketKindName : null;
-  if (r.ticketKind === "dolnavi" || r.ticketKind === "general") { kind = "general"; kindName = kindName || "一般"; }
-  else if (r.ticketKind === "tier" && kindName) kind = "tier";
-  else if (r.ticketKind === "named" && kindName) kind = "named";
-  else if (r.ticketKind === "free") { kind = "free"; kindName = "無料"; }
-  else if (r.ticketKind === "other") { kind = "other"; kindName = "その他"; }
-  else if (ticket != null) { kind = "other"; kindName = "その他"; } /* 既存の手入力済み金額は「その他」として保持 */
-  if (kind === "free") ticket = 0;
-  if (kind === "general" && ticket == null) { kind = null; kindName = null; }
-  if (kind === "tier" && ticket == null) { kind = "named"; } /* 金額が無い券種記録は金額入力で保持 */
-  if (kind == null) { ticket = null; kindName = null; }
-  return {
-    eventId: id, attended: !!r.attended, planned: !!r.planned && !r.attended,
-    participation: normalizeParticipation(r.participation),
-    cheki: (r.cheki && typeof r.cheki === "object") ? r.cheki : {},
-    ticket: ticket, ticketKind: kind, ticketKindName: kindName,
-    memo: String(r.memo || "")
-  };
+  return normalizeRecord(id, store.records[id]);
+}
+function eventDateOf(id) {
+  var found = null;
+  dolnaviEvents.concat(store.manualEvents).forEach(function (e) { if (e.id === id) found = e.date; });
+  return found;
 }
 function putRec(rec) {
-  rec.participation = normalizeParticipation(rec.participation);
-  if (chekiTotal(rec) > 0) { rec.attended = true; rec.planned = false; }
+  rec = normalizeRecord(rec.eventId, rec);
+  if (chekiTotal(rec) > 0) {
+    var date = eventDateOf(rec.eventId);
+    if (date && date > todayStr()) { rec.planned = true; rec.attended = false; }
+    else { rec.attended = true; rec.planned = false; }
+  }
   store.records[rec.eventId] = rec;
   save();
+  return rec;
 }
 function chekiTotal(r) {
-  return Object.keys(r.cheki).reduce(function (a, k) { return a + (Number(r.cheki[k]) || 0); }, 0);
+  if (!r || !r.cheki || typeof r.cheki !== "object") return 0;
+  return Object.keys(r.cheki).reduce(function (a, k) { return a + clampChekiCount(r.cheki[k]); }, 0);
 }
 /* ---------- 公演予定の取り込み ---------- */
 var dolnaviEvents = FALLBACK_EVENTS.slice();
@@ -894,7 +1083,11 @@ var eventsLoadedAt = null;
 function allEvents() {
   var list = dolnaviEvents.concat(store.manualEvents);
   list.sort(function (a, b) {
-    return a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.startTime || "").localeCompare(String(b.startTime || ""));
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    var ta = String(a.startTime || ""), tb = String(b.startTime || "");
+    if (!ta && tb) return 1; /* 時刻なしは後ろ */
+    if (ta && !tb) return -1;
+    return ta.localeCompare(tb);
   });
   return list;
 }
@@ -954,8 +1147,8 @@ function tiersOf(e) {
   }
   return tiers;
 }
-function extractFromDolnavi() {
-  var rawEvents = window.DOLNAVI_EVENTS, rawSlots = window.DOLNAVI_SLOTS;
+function extractFromDolnavi(rawEvents, rawSlots) {
+  if (!rawEvents) { rawEvents = window.DOLNAVI_EVENTS; rawSlots = window.DOLNAVI_SLOTS; }
   if (!Array.isArray(rawEvents)) throw new Error("no events");
   var slotText = {};
   if (Array.isArray(rawSlots)) {
@@ -991,47 +1184,92 @@ function extractFromDolnavi() {
       kind: kind, manual: false
     });
   });
-  events.sort(function (a, b) { return a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime); });
+  events.sort(function (a, b) { return a.date.localeCompare(b.date) || (a.startTime && b.startTime ? a.startTime.localeCompare(b.startTime) : a.startTime ? -1 : b.startTime ? 1 : 0); });
   return events;
 }
 var loadingEvents = false;
+var eventsLoadGen = 0;
+/* events-data.js のテキストから JSON配列だけを取り出す（スクリプトとして実行しない） */
+function extractJsonArray(text, marker) {
+  var at = text.indexOf(marker);
+  if (at < 0) return null;
+  var i = text.indexOf("[", at);
+  if (i < 0) return null;
+  var depth = 0, inStr = false, escNext = false;
+  for (var j = i; j < text.length; j++) {
+    var c = text[j];
+    if (inStr) {
+      if (escNext) escNext = false;
+      else if (c === "\\") escNext = true;
+      else if (c === '"') inStr = false;
+    } else if (c === '"') inStr = true;
+    else if (c === "[") depth += 1;
+    else if (c === "]") {
+      depth -= 1;
+      if (depth === 0) return JSON.parse(text.slice(i, j + 1));
+    }
+  }
+  return null;
+}
 function loadEvents() {
-  if (loadingEvents) return;
+  var gen = ++eventsLoadGen;
   loadingEvents = true;
   var btn = document.getElementById("refresh-btn");
   var st = document.getElementById("refresh-status");
   btn.disabled = true; btn.textContent = "取り込み中…";
   st.textContent = "予定を取り込んでるよ…";
-  var script = document.createElement("script");
-  script.src = "https://dol-navi.com/events-data.js?v=" + Date.now();
-  script.onload = function () {
+  function done(evs) {
+    if (gen !== eventsLoadGen) return; /* 古い取得結果で上書きしない */
     loadingEvents = false; btn.disabled = false; btn.textContent = "予定を取り込む";
-    try {
-      var evs = extractFromDolnavi();
-      if (evs.length > 0) {
-        dolnaviEvents = evs; eventsSource = "live"; eventsLoadedAt = new Date();
-        st.textContent = "予定を" + evs.length + "公演取り込んだよ（" +
-          eventsLoadedAt.getHours() + ":" + String(eventsLoadedAt.getMinutes()).padStart(2, "0") + "時点）";
-      } else { throw new Error("empty"); }
-    } catch (e) {
+    if (evs && evs.length > 0) {
+      dolnaviEvents = evs; eventsSource = "live"; eventsLoadedAt = new Date();
+      rebuildSetlistAssignments();
+      st.textContent = "予定を" + evs.length + "公演取り込んだよ（" +
+        eventsLoadedAt.getHours() + ":" + String(eventsLoadedAt.getMinutes()).padStart(2, "0") + "時点）";
+    } else {
       eventsSource = "failed";
       st.textContent = "取り込みに失敗したよ。前回の予定を表示してるね。";
     }
     render();
-  };
-  script.onerror = function () {
-    loadingEvents = false; btn.disabled = false; btn.textContent = "予定を取り込む";
-    eventsSource = "failed";
-    st.textContent = "取り込みに失敗したよ。前回の予定を表示してるね。";
-    render();
-  };
-  document.head.appendChild(script);
+  }
+  function fallbackScript() {
+    /* プロキシが無い環境（テスト環境等）だけ従来のscript読み込みに落とす */
+    if (gen !== eventsLoadGen) return;
+    var script = document.createElement("script");
+    script.src = "https://dol-navi.com/events-data.js?v=" + Date.now();
+    script.onload = function () {
+      try { done(extractFromDolnavi()); } catch (e) { done(null); }
+      script.remove();
+    };
+    script.onerror = function () { done(null); script.remove(); };
+    document.head.appendChild(script);
+  }
+  if (typeof fetch !== "function") { fallbackScript(); return; }
+  var timer = null, opts = {};
+  if (typeof AbortController !== "undefined") {
+    var ctrl = new AbortController();
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function () { ctrl.abort(); }, 20000);
+  }
+  /* 同一オリジンのプロキシ経由でテキストとして取得し、JSONだけを解析する */
+  fetch("/api/events", opts).then(function (r) {
+    if (timer) clearTimeout(timer);
+    if (!r.ok) throw new Error("events " + r.status);
+    return r.text();
+  }).then(function (text) {
+    var rawEvents = extractJsonArray(text, "window.DOLNAVI_EVENTS");
+    var rawSlots = extractJsonArray(text, "window.DOLNAVI_SLOTS");
+    done(extractFromDolnavi(rawEvents, rawSlots));
+  }).catch(function () {
+    if (timer) clearTimeout(timer);
+    fallbackScript();
+  });
 }
 
 /* ---------- セトリの自動表示 ----------
    セトリをまとめたJSONを読みに行く。出典は画面に出さない。
    取得に失敗したらセトリなしで通常表示する（表示のみ・入力エリアなし）。 */
-var SETLISTS_URL = "https://genba.dol-navi.com/comiqon/setlists.json";
+var SETLISTS_URL = "setlists.json";
 var setlistItems = []; /* [{date, eventId, title, songs[]}] */
 function normalizeTitle(t) {
   return String(t || "").toLowerCase()
@@ -1059,31 +1297,55 @@ function songTitleOf(song) {
   if (song && typeof song === "object") return String(song.t || song.title || song.name || "").trim();
   return "";
 }
-/* 公演に照合できたセトリを返す。eventId優先、無ければ同日の公演名の類似で照合 */
+/* 公演に照合できたセトリを返す。ID一致を優先し、同日類似は1対1で割り当てる */
+var setlistAssign = {}; /* eventId -> item */
+function rebuildSetlistAssignments() {
+  setlistAssign = {};
+  if (!setlistItems.length) return;
+  var events = allEvents().filter(function (e) { return e.kind !== "tokuten"; });
+  var usedItem = {}, usedEvent = {};
+  setlistItems.forEach(function (item, idx) {
+    if (!item.eventId) return;
+    events.forEach(function (e) {
+      if (e.id === item.eventId && !usedEvent[e.id]) {
+        setlistAssign[e.id] = item; usedItem[idx] = true; usedEvent[e.id] = true;
+      }
+    });
+  });
+  var pairs = [];
+  setlistItems.forEach(function (item, idx) {
+    if (usedItem[idx] || item.eventId || !item.title) return;
+    events.forEach(function (e) {
+      if (usedEvent[e.id] || item.date !== e.date) return;
+      var score = titleSimilarity(item.title, e.title);
+      if (score >= 0.45) pairs.push({ idx: idx, eventId: e.id, score: score });
+    });
+  });
+  pairs.sort(function (a, b) { return b.score - a.score; });
+  pairs.forEach(function (pr) {
+    if (usedItem[pr.idx] || usedEvent[pr.eventId]) return;
+    setlistAssign[pr.eventId] = setlistItems[pr.idx];
+    usedItem[pr.idx] = true; usedEvent[pr.eventId] = true;
+  });
+}
 function setlistFor(e) {
   if (!e || e.kind === "tokuten" || !setlistItems.length) return null;
-  var i, item;
-  for (i = 0; i < setlistItems.length; i++) {
-    item = setlistItems[i];
-    if (item.eventId && item.eventId === e.id) return item;
-  }
-  var best = null, bestScore = 0;
-  for (i = 0; i < setlistItems.length; i++) {
-    item = setlistItems[i];
-    if (item.eventId || item.date !== e.date || !item.title) continue;
-    var score = titleSimilarity(item.title, e.title);
-    if (score > bestScore) { bestScore = score; best = item; }
-  }
-  return bestScore >= 0.45 ? best : null;
+  if (setlistAssign[e.id]) return setlistAssign[e.id];
+  /* 割り当て未構築（手動公演追加直後など）はその場で構築し直す */
+  rebuildSetlistAssignments();
+  return setlistAssign[e.id] || null;
 }
 var loadingSetlists = false;
+var setlistsLoadGen = 0;
 function loadSetlists() {
-  if (loadingSetlists || typeof fetch !== "function") return;
+  if (typeof fetch !== "function") return;
+  var gen = ++setlistsLoadGen;
   loadingSetlists = true;
-  fetch(SETLISTS_URL).then(function (r) {
+  fetch(SETLISTS_URL + "?v=" + Date.now()).then(function (r) {
     if (!r.ok) throw new Error("setlists " + r.status);
     return r.json();
   }).then(function (data) {
+    if (gen !== setlistsLoadGen) return;
     var items = data && Array.isArray(data.items) ? data.items : [];
     setlistItems = items.map(function (it) {
       if (!it || typeof it !== "object") return null;
@@ -1093,14 +1355,15 @@ function loadSetlists() {
         date: String(it.date || ""),
         eventId: it.eventId ? String(it.eventId) : "",
         title: String(it.title || ""),
-        songs: songs,
+        songs: songs
       };
     }).filter(Boolean);
     loadingSetlists = false;
-    if (setlistItems.length) render();
+    rebuildSetlistAssignments();
+    render(); /* 空になった時も古い表示を消す */
   }).catch(function () {
-    /* 取得できなければセトリなしで通常表示 */
-    loadingSetlists = false;
+    if (gen === setlistsLoadGen) loadingSetlists = false;
+    /* 取得できなければ今の表示のまま */
   });
 }
 function setlistHtml(e) {
@@ -1140,11 +1403,25 @@ function computeStats(events) {
   });
   var memberCheki = MEMBERS.map(function (m) {
     return { id: m.id, name: m.name, color: m.color,
-      count: Object.keys(store.records).reduce(function (a, k) { return a + (Number((store.records[k].cheki || {})[m.id]) || 0); }, 0) };
+      count: events.reduce(function (a, e) { return a + clampChekiCount(getRec(e.id).cheki[m.id]); }, 0) };
   });
   var today = todayStr();
   var nextEvent = null;
-  for (var j = 0; j < events.length; j++) { if (events[j].date >= today) { nextEvent = events[j]; break; } }
+  var nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  function eventEndMin(e) {
+    var m = String(e.liveSlot || "").match(/(\d{1,2}):(\d{2})\s*$/);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    m = String(e.startTime || "").match(/^(\d{1,2}):(\d{2})/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) + 180 : null;
+  }
+  for (var j = 0; j < events.length; j++) {
+    if (events[j].date < today) continue;
+    if (events[j].date === today) {
+      var endMin = eventEndMin(events[j]);
+      if (endMin !== null && nowMin > endMin + 60) continue; /* 終わった当日の公演は飛ばす */
+    }
+    nextEvent = events[j]; break;
+  }
   return {
     attendedCount: attended.length,
     plannedCount: events.filter(function (e) { return getRec(e.id).planned; }).length,
@@ -1153,11 +1430,11 @@ function computeStats(events) {
     rate: events.length ? (attended.length / events.length) * 100 : 0,
     chekiSum: memberCheki.reduce(function (a, m) { return a + m.count; }, 0),
     memberCheki: memberCheki,
-    ticketSum: Object.keys(store.records).reduce(function (a, k) { return a + (Number(store.records[k].ticket) || 0); }, 0),
+    ticketSum: events.reduce(function (a, e) { return a + (getRec(e.id).ticket || 0); }, 0),
     ticketKinds: (function () {
       var map = {};
-      Object.keys(store.records).forEach(function (k) {
-        var r = getRec(k);
+      events.forEach(function (e) {
+        var r = getRec(e.id);
         if (!r.ticketKindName) return;
         var entry = map[r.ticketKindName] || (map[r.ticketKindName] = { name: r.ticketKindName, count: 0, sum: 0 });
         entry.count += 1;
@@ -1335,7 +1612,6 @@ function renderTabbar() {
   }).join("");
 }
 function render() {
-  partEditorId = null;
   applyTheme();
   renderTabbar();
   var events = allEvents();
@@ -1433,8 +1709,15 @@ var NON_TOKYO_VENUE_WORDS = ["大阪", "OSAKA", "なんば", "難波", "梅田",
 function isExpeditionVenue(venue) {
   var v = String(venue || "");
   if (!v) return false;
-  for (var i = 0; i < NON_TOKYO_VENUE_WORDS.length; i++) if (v.indexOf(NON_TOKYO_VENUE_WORDS[i]) >= 0) return true;
-  return false; /* 東京の会場・判定できない会場は遠征に数えない */
+  /* サーキット等の複数会場併記は、東京と地方が混ざっていたら数えない */
+  var segments = v.split(/[/／・、,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+  if (!segments.length) segments = [v];
+  var hasNonTokyo = false, hasTokyo = false;
+  segments.forEach(function (seg) {
+    if (NON_TOKYO_VENUE_WORDS.some(function (w) { return seg.indexOf(w) >= 0; })) hasNonTokyo = true;
+    if (TOKYO_VENUE_WORDS.some(function (w) { return seg.indexOf(w) >= 0; })) hasTokyo = true;
+  });
+  return hasNonTokyo && !hasTokyo;
 }
 function seriesMetric(series, detail) {
   /* series: [{date, total}] 日付順の累計 */
@@ -1512,7 +1795,7 @@ function achievementMetrics(events) {
     attendance: seriesMetric(attendSeries),
     cheki: seriesMetric(chekiSeries),
     oshiCheki: seriesMetric(oshiSeries, oshi ? "" : "推しメンを選ぶと数え始めるよ"),
-    oneman: binaryMetric(attended.filter(function (e) { return /ワンマン|ONE\s*MAN|ONEMAN/i.test(e.title); }),
+    oneman: binaryMetric(attended.filter(function (e) { return /ワンマン|ONE\s*MAN|ONEMAN/i.test(e.title) && !/対バン|サーキット|FES|フェス/i.test(e.title); }),
       function (e) { return e.title; }),
     oshiBirthday: binaryMetric(oshi ? attended.filter(function (e) {
         return e.title.indexOf("生誕") >= 0 && (e.title.indexOf(oshi.name) >= 0 || e.title.indexOf(given) >= 0);
@@ -1722,8 +2005,17 @@ function achievementsHtml(events) {
    初回（覚えてない時）は今の達成分を覚えるだけで、お祝いは出さない。 */
 var ACH_SEEN_KEY = "comiqon-genba-2027-ach-seen-v1";
 var celebrateList = null;
+var suppressCelebrationOnce = false; /* 復旧・読み込み・推しメン変更直後は過去分を祝わない */
+function seedAchSeen(events) {
+  var got = computeAchievements(events).filter(function (a) { return a.achieved; });
+  try { localStorage.setItem(ACH_SEEN_KEY, JSON.stringify(got.map(function (a) { return a.def.id; }))); }
+  catch (e) { /* 保存できなくても表示は続ける */ }
+}
 function checkAchievementCelebration(events) {
   if (celebrateList) return;
+  /* 公演データ確定前・初回同期完了前は判定を保留する（過去実績の一斉お祝い防止） */
+  if (eventsSource !== "live" || syncInitPending) return;
+  if (suppressCelebrationOnce) { suppressCelebrationOnce = false; seedAchSeen(events); return; }
   var got = computeAchievements(events).filter(function (a) { return a.achieved; });
   var seen = null;
   try {
@@ -1760,11 +2052,15 @@ function showCelebration() {
   el.id = "celebrate";
   el.className = "celebrate-backdrop";
   el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
   el.setAttribute("aria-label", "実績達成のお祝い");
+  el.setAttribute("data-act", "celebrate-backdrop");
   el.innerHTML = '<div class="celebrate-card">' + confetti +
     '<span class="bubble bubble-accent">実績達成だよ！</span>' + items +
     '<button type="button" class="btn-comic" data-act="celebrate-close" style="margin-top:20px;min-height:52px">やったー！</button></div>';
   document.body.appendChild(el);
+  var closeBtn = el.querySelector('[data-act="celebrate-close"]');
+  if (closeBtn) closeBtn.focus();
 }
 function closeCelebration(events) {
   var got = computeAchievements(events).filter(function (a) { return a.achieved; });
@@ -1789,6 +2085,7 @@ function showAchDetail(id) {
   el.id = "ach-detail";
   el.className = "celebrate-backdrop";
   el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
   el.setAttribute("aria-label", "実績 " + a.def.name + " の詳細");
   el.setAttribute("data-act", "ach-detail-backdrop");
   el.innerHTML = '<div class="celebrate-card">' +
@@ -1809,6 +2106,8 @@ function showAchDetail(id) {
     '<button type="button" class="chip" data-act="ach-detail-close" style="margin-top:14px;min-height:48px">閉じる</button>' +
     "</div>";
   document.body.appendChild(el);
+  var firstBtn = el.querySelector("a, button");
+  if (firstBtn) firstBtn.focus();
 }
 function closeAchDetail() {
   var el = document.getElementById("ach-detail");
@@ -1857,7 +2156,8 @@ function recordHtml(events, stats) {
           ? '<span class="stamp stamp-planned' + stampInClass(next.id) + '">参加予定</span>'
           : '<span class="attend-off">' + (daysLeft > 0 ? "予定？" : "参加？") + "</span>") +
       "</button>" +
-      '<button type="button" class="chip" data-act="go-events" style="min-height:48px">現場リストで見る</button></div>' +
+      '<button type="button" class="chip" data-act="go-events" data-id="' + esc(next.id) + '" data-date="' + esc(next.date) +
+      '" style="min-height:48px">現場リストで見る</button></div>' +
       cardActionsHtml(next) +
       "</section>";
   }
@@ -1912,9 +2212,15 @@ var evFilter = { query: "", month: 0, onlyAttended: false, onlyPlanned: false, k
 var evView = "list"; /* list | calendar */
 var calMonth = null; /* 表示中の月 1-12（nullなら今月） */
 var calSelectedDate = null;
+function defaultCalMonth() {
+  var t = todayStr();
+  if (t < "2027-01-01") return 1;
+  if (t > "2027-12-31") return 12;
+  return Number(t.slice(5, 7));
+}
 function calendarHtml(events) {
   var today = todayStr();
-  var month = calMonth || Number(today.slice(5, 7));
+  var month = calMonth || defaultCalMonth();
   var first = new Date(2027, month - 1, 1);
   var startWd = first.getDay();
   var daysInMonth = new Date(2027, month, 0).getDate();
@@ -1930,9 +2236,9 @@ function calendarHtml(events) {
     var dayEvents = byDate[date] || [];
     var attended = dayEvents.some(function (e) { return getRec(e.id).attended; });
     var planned = !attended && dayEvents.some(function (e) { return getRec(e.id).planned; });
-    var mark = attended ? '<span class="cal-stamp" aria-hidden="true">参</span>'
-      : planned ? '<span class="cal-planned" aria-hidden="true">予</span>'
-      : dayEvents.length ? '<span class="cal-dot" aria-hidden="true"></span>' : '<span style="height:22px"></span>';
+    var mark = '<span class="cal-mark" aria-hidden="true">' + (attended ? '<span class="cal-stamp">参</span>'
+      : planned ? '<span class="cal-planned">予</span>'
+      : dayEvents.length ? '<span class="cal-dot"></span>' : "") + "</span>";
     cells += '<button type="button" class="cal-day' + (date === today ? " is-today" : "") +
       (date === calSelectedDate ? " is-selected" : "") + '" data-act="cal-day" data-date="' + date +
       '" aria-label="' + month + "月" + d + "日" +
@@ -1949,7 +2255,7 @@ function calendarHtml(events) {
     '<p class="cal-legend"><span><span class="cal-stamp">参</span>参加した</span>' +
     '<span><span class="cal-planned">予</span>参加予定</span>' +
     '<span><span class="cal-dot"></span>公演あり</span></p></section>';
-  if (calSelectedDate) {
+  if (calSelectedDate && Number(calSelectedDate.slice(5, 7)) === month) {
     var dayList = events.filter(function (e) { return e.date === calSelectedDate; });
     h += '<section style="margin-top:16px"><h2 class="burst" style="font-size:1rem;margin:0 0 4px">' +
       fmtDate(calSelectedDate) + " の現場</h2>" +
@@ -2015,21 +2321,31 @@ function eventsHtml(events) {
     '<div id="event-list">' + eventListHtml(events) + "</div>";
   return h;
 }
+var addDraft = { date: "", title: "", venue: "", kind: "live", editId: null, dupConfirm: false };
 function addFormHtml() {
   return '<div style="margin-top:12px;border-radius:12px;border:2px solid var(--ink);background:var(--accent-soft);padding:12px">' +
+    (addDraft.editId ? '<p class="small black" style="margin:0 0 8px">手動公演を編集してるよ（記録は消えないよ）</p>' : "") +
     '<div class="grid2 grid2e">' +
     '<div><label class="lbl" for="add-date">日付</label>' +
-    '<input id="add-date" type="date" min="2027-01-01" max="2027-12-31" class="num" style="min-height:48px"></div>' +
+    '<input id="add-date" type="date" min="2027-01-01" max="2027-12-31" class="num" value="' + esc(addDraft.date) + '" style="min-height:48px"></div>' +
     '<div><label class="lbl" for="add-kind">種類</label>' +
-    '<select id="add-kind" style="min-height:48px"><option value="live">ライブ公演</option>' +
-    '<option value="tokuten">特典会のみ・チェキ会のみ</option></select></div></div>' +
+    '<select id="add-kind" style="min-height:48px">' +
+    '<option value="live"' + (addDraft.kind === "live" ? " selected" : "") + '>ライブ公演</option>' +
+    '<option value="tokuten"' + (addDraft.kind === "tokuten" ? " selected" : "") + '>特典会のみ・チェキ会のみ</option></select></div></div>' +
     '<label class="lbl" for="add-title" style="margin-top:12px">公演名</label>' +
-    '<input id="add-title" placeholder="例：リリースイベント" style="min-height:48px">' +
+    '<input id="add-title" placeholder="例：リリースイベント" value="' + esc(addDraft.title) + '" style="min-height:48px">' +
     '<label class="lbl" for="add-venue" style="margin-top:12px">会場（任意）</label>' +
-    '<input id="add-venue" placeholder="例：タワーレコード新宿店" style="min-height:48px">' +
+    '<input id="add-venue" placeholder="例：タワーレコード新宿店" value="' + esc(addDraft.venue) + '" style="min-height:48px">' +
     '<p id="add-error" role="alert" class="small bold" style="display:none;margin:8px 0 0;color:var(--accent)"></p>' +
-    '<button type="button" class="btn-comic" data-act="add-event" style="margin-top:12px">この公演を追加する</button></div>';
+    (addDraft.dupConfirm
+      ? '<p class="small bold" style="margin:10px 0 0;line-height:1.7">同じ日付・同じ名前の公演がもうあるよ。それでも追加する？</p>' : "") +
+    '<button type="button" class="btn-comic" data-act="add-event" style="margin-top:12px">' +
+    (addDraft.editId ? "この内容で保存する" : addDraft.dupConfirm ? "それでも追加する" : "この公演を追加する") + "</button>" +
+    (addDraft.editId || addDraft.dupConfirm
+      ? '<button type="button" class="chip" data-act="cancel-add-edit" style="margin-top:8px;min-height:48px">やめる</button>' : "") +
+    "</div>";
 }
+var bulkConfirm = null; /* {month, on, ids} */
 function eventListHtml(events) {
   var filtered = filteredEvents(events);
   var countEl = document.getElementById("filter-count");
@@ -2054,9 +2370,18 @@ function eventListHtml(events) {
       '<h2 class="burst" style="font-size:1rem;margin:0">' + m + "月</h2>" +
       '<span class="num small bold dim">参加 ' + attendedInMonth + " / " + monthAll.length + "</span>" +
       '<span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">' +
-      '<button type="button" class="chip" data-act="bulk" data-month="' + m + '" data-on="1">' + m + "月を全部参加にする</button>" +
-      '<button type="button" class="chip" data-act="bulk" data-month="' + m + '" data-on="0">' + m + "月の参加を外す</button>" +
+      '<button type="button" class="chip" data-act="bulk" data-month="' + m + '" data-on="1">表示中の' + m + "月を全部参加にする</button>" +
+      '<button type="button" class="chip" data-act="bulk" data-month="' + m + '" data-on="0">表示中の' + m + "月の参加を外す</button>" +
       "</span></div>" +
+      (bulkConfirm && bulkConfirm.month === m
+        ? '<div style="border:2px solid var(--ink);border-radius:12px;background:var(--accent-soft);padding:12px;margin-bottom:8px">' +
+          '<p class="small bold" style="margin:0;line-height:1.7">表示中の' + bulkConfirm.ids.length + "公演を" +
+          (bulkConfirm.on ? "参加にするよ（未来の公演は参加予定になるよ）。" : "参加を外すよ（チェキが入ってる公演は参加のまま残すよ）。") +
+          "いい？</p>" +
+          '<div class="flexwrap" style="gap:8px;margin-top:10px">' +
+          '<button type="button" class="chip" data-act="bulk-confirm" style="min-height:48px">実行する</button>' +
+          '<button type="button" class="chip" data-act="bulk-cancel" style="min-height:48px">やめる</button></div></div>'
+        : "") +
       '<div class="stack" style="--x:0">' +
       evs.map(function (e) { return '<div style="margin-top:8px">' + eventCardHtml(e) + "</div>"; }).join("") +
       "</div></section>";
@@ -2077,7 +2402,7 @@ function eventCardHtml(e) {
   /* スタンプは1個だけ。前日までは押すと「参加予定」、当日以降は押すと「参加」になる */
   var future = e.date > todayStr();
   var stampState = rec.attended ? "attended" : rec.planned ? "planned" : "off";
-  var h = '<article class="paper event-card"><div class="event-head">' +
+  var h = '<article class="paper event-card" data-event-card="' + esc(e.id) + '"><div class="event-head">' +
     '<button type="button" class="attend-btn" data-act="toggle-attended" data-id="' + esc(e.id) +
     '" data-date="' + esc(e.date) + '" aria-pressed="' + (stampState !== "off") +
     '" aria-label="' + esc(e.title) + (future && !rec.attended ? ' の参加予定チェック' : ' の参加チェック') + '">' +
@@ -2271,13 +2596,15 @@ function eventDetailHtml(e, rec) {
   if (e.manual) {
     h += '<div style="margin-top:16px;border-top:1.5px dashed var(--border);padding-top:12px">';
     if (confirmDeleteId !== e.id) {
-      h += '<button type="button" data-act="ask-delete" data-id="' + esc(e.id) +
+      h += '<button type="button" data-act="edit-manual" data-id="' + esc(e.id) +
+        '" class="small bold" style="min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:8px 16px;margin-right:8px">この公演を編集する</button>' +
+        '<button type="button" data-act="ask-delete" data-id="' + esc(e.id) +
         '" class="small bold" style="min-height:44px;border:2px solid var(--accent);border-radius:12px;padding:8px 16px;color:var(--accent)">この公演を削除する</button>';
     } else {
       h += '<div class="flexwrap" style="gap:8px"><span class="small bold">記録ごと消えるよ。本当に削除する？</span>' +
         '<button type="button" class="chip" data-act="cancel-delete">やめる</button>' +
         '<button type="button" data-act="delete-manual" data-id="' + esc(e.id) +
-        '" class="small black" style="min-height:40px;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--frame-shadow);border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0 16px">削除する</button></div>';
+        '" class="small black" style="min-height:44px;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--frame-shadow);border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0 16px">削除する</button></div>';
     }
     h += "</div>";
   }
@@ -2470,7 +2797,9 @@ function chekiRecordsHtml(p) {
     if (!list.length) {
       h += '<p class="small dim" style="margin:12px 0 0">この期間のチェキの記録はまだないよ。現場リストで公演を開いて枚数を入れてみてね。</p>';
     } else {
-      h += '<p class="small bold" style="margin:12px 0 0">' + esc(p.label) + " ・ 合計 " + p.cheki + "枚 ・ " + list.length + "現場</p>" +
+      var shownCheki = chekiMemberFilter === "all" ? p.cheki
+        : shown.reduce(function (a, x) { return a + clampChekiCount(x.rec.cheki[chekiMemberFilter]); }, 0);
+      h += '<p class="small bold" style="margin:12px 0 0">' + esc(p.label) + " ・ 合計 " + shownCheki + "枚 ・ " + shown.length + "現場</p>" +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
         '<button type="button" class="chip' + (chekiMemberFilter === "all" ? " chip-on" : "") +
         '" data-act="cheki-member-filter" data-member="all" aria-pressed="' + (chekiMemberFilter === "all") + '">全員</button>' +
@@ -2561,6 +2890,14 @@ function resultHtml(events, stats) {
     /* バックアップ */
     '<section class="paper pad"><span class="burst" style="margin-bottom:12px">記録のバックアップ・復元</span>' +
     syncSectionHtml() +
+    (pendingImport
+      ? '<div style="border:2px solid var(--ink);border-radius:12px;background:var(--accent-soft);padding:12px;margin-bottom:12px">' +
+        '<p class="small bold" style="margin:0;line-height:1.7">読み込むと今の記録（' + pendingImport.count + "公演分の記録）がファイルの内容に置き換わるよ。" +
+        (syncInfo ? "サーバー保存の記録も置き換わって、他の端末にも反映されるよ。" : "") + "いい？</p>" +
+        '<div class="flexwrap" style="gap:8px;margin-top:10px">' +
+        '<button type="button" class="chip" data-act="import-confirm" style="min-height:48px">置き換えて読み込む</button>' +
+        '<button type="button" class="chip" data-act="import-cancel" style="min-height:48px">やめる</button></div></div>'
+      : "") +
     '<p class="small bold" style="margin:0 0 12px;line-height:1.7">JSONの書き出しでも記録を保存できるよ。サーバー保存と合わせて、二重に守ると安心だね。</p>' +
     '<div class="grid2 grid2e">' +
     '<button type="button" class="chip" data-act="export-download" style="min-height:48px">JSONを書き出す（保存）</button>' +
@@ -2579,7 +2916,8 @@ function resultHtml(events, stats) {
     h += '<button type="button" data-act="ask-reset" class="black" style="min-height:48px;width:100%;border:2px solid var(--stamp);border-radius:12px;padding:8px 16px;color:var(--stamp)">記録をリセットする</button>';
   } else {
     h += '<div style="border-radius:12px;border:2px solid var(--ink);background:var(--accent-soft);padding:12px">' +
-      '<p class="small bold" style="margin:0">推しメンの設定も含めて記録が全部消えるよ（公演予定は残るよ）。本当にリセットする？</p>' +
+      '<p class="small bold" style="margin:0;line-height:1.7">推しメンの設定も含めて記録が全部消えるよ（公演予定は残るよ）。' +
+      (syncInfo ? "サーバー保存の記録も消えて、他の端末にも反映されるよ。" : "") + "本当にリセットする？</p>" +
       '<div class="grid2 grid2e" style="margin-top:12px;grid-template-columns:1fr 1fr">' +
       '<button type="button" class="chip" data-act="cancel-reset" style="min-height:48px">やめる</button>' +
       '<button type="button" data-act="do-reset" class="black" style="min-height:48px;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--frame-shadow);border-radius:999px;background:var(--stamp);color:#fff">リセットする</button>' +
@@ -2649,10 +2987,18 @@ function shareImage() {
     c.lineWidth = 8; c.strokeStyle = "#c0392b"; rr(-110, -52, 220, 104, 18); c.stroke();
     c.fillStyle = "#c0392b"; c.font = font(900, 58);
     c.fillText("参戦", 0, 22); c.restore();
-    c.fillStyle = ink; c.textAlign = "center"; c.font = font(900, 210);
-    c.fillText(String(p.attended.length), W / 2 - 90, 660);
-    c.font = font(900, 56); c.textAlign = "left";
-    c.fillText("/ " + p.events.length + " 公演", W / 2 + 90, 655);
+    var attendedText = String(p.attended.length);
+    var bigSize = attendedText.length >= 3 ? 150 : 210;
+    c.fillStyle = ink; c.font = font(900, bigSize);
+    var bigW = c.measureText(attendedText).width;
+    c.font = font(900, 56);
+    var subText = "/ " + p.events.length + " 公演";
+    var subW = c.measureText(subText).width;
+    var groupX = W / 2 - (bigW + 24 + subW) / 2;
+    c.textAlign = "left"; c.font = font(900, bigSize);
+    c.fillText(attendedText, groupX, 660);
+    c.font = font(900, 56);
+    c.fillText(subText, groupX + bigW + 24, 655);
     c.textAlign = "center"; c.fillStyle = accent; c.font = font(900, 64);
     c.fillText("参加率 " + p.rate.toFixed(1) + "%", W / 2, 745);
     var lines = [
@@ -2667,8 +3013,17 @@ function shareImage() {
       c.setLineDash([]);
       c.fillStyle = "#7a6a58"; c.font = font(800, 40); c.textAlign = "left";
       c.fillText(ln[0], 140, ly);
-      c.fillStyle = ink; c.font = font(900, 44); c.textAlign = "right";
-      c.fillText(ln[1].length > 22 ? ln[1].slice(0, 22) + "…" : ln[1], W - 140, ly);
+      c.fillStyle = ink; c.textAlign = "right";
+      var valueSize = 44;
+      c.font = font(900, valueSize);
+      while (valueSize > 26 && c.measureText(ln[1]).width > 560) {
+        valueSize -= 2; c.font = font(900, valueSize);
+      }
+      var valueText = ln[1];
+      while (valueText.length > 1 && c.measureText(valueText).width > 560) {
+        valueText = valueText.slice(0, -2) + "…";
+      }
+      c.fillText(valueText, W - 140, ly);
       ly += 105;
     });
     MEMBERS.forEach(function (mm, i) {
@@ -2688,7 +3043,10 @@ function shareImage() {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({ files: [file], text: postText }).then(function () {
           setNotice("リザルト画像を共有したよ。"); render();
-        }, function () { render(); });
+        }, function (err) {
+          if (!err || err.name !== "AbortError") setNotice("共有できなかったよ。投稿文のコピーを使ってね。");
+          render();
+        });
       } else {
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
@@ -2712,54 +3070,25 @@ function exportData() {
     profile: store.profile, records: store.records, manualEvents: store.manualEvents
   }, null, 2);
 }
-function importData(text) {
+var pendingImport = null; /* {text, count} 置き換え確認待ち */
+function importData(text, confirmed) {
   var parsed;
   try { parsed = JSON.parse(text); }
   catch (e) { setNotice("読み込みに失敗したよ。中身を確認してね。"); return; }
-  if (!parsed || typeof parsed !== "object" || !parsed.profile || !parsed.records) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+      !parsed.profile || typeof parsed.profile !== "object" || !parsed.records ||
+      (typeof parsed.records !== "object")) {
     setNotice("これは記録JSONじゃないみたい。"); return;
   }
-  var records = {};
-  if (Array.isArray(parsed.records)) {
-    /* 旧形式（配列）も受け付ける */
-    parsed.records.forEach(function (r) {
-      if (!r || !r.eventId) return;
-      records[String(r.eventId)] = {
-        eventId: String(r.eventId), attended: !!r.attended, planned: !!r.planned && !r.attended, participation: normalizeParticipation(r.participation),
-        cheki: (r.cheki && typeof r.cheki === "object") ? r.cheki : {},
-        ticket: typeof r.ticket === "number" ? r.ticket : null,
-        ticketKind: (["dolnavi","general","tier","named","free","other"].indexOf(r.ticketKind) >= 0) ? r.ticketKind : null,
-        ticketKindName: (typeof r.ticketKindName === "string" && r.ticketKindName) ? r.ticketKindName : null,
-        memo: String(r.memo || "")
-      };
-    });
-  } else if (typeof parsed.records === "object") {
-    Object.keys(parsed.records).forEach(function (k) {
-      var r = parsed.records[k] || {};
-      records[k] = {
-        eventId: k, attended: !!r.attended, planned: !!r.planned && !r.attended, participation: normalizeParticipation(r.participation),
-        cheki: (r.cheki && typeof r.cheki === "object") ? r.cheki : {},
-        ticket: typeof r.ticket === "number" ? r.ticket : null,
-        ticketKind: (["dolnavi","general","tier","named","free","other"].indexOf(r.ticketKind) >= 0) ? r.ticketKind : null,
-        ticketKindName: (typeof r.ticketKindName === "string" && r.ticketKindName) ? r.ticketKindName : null,
-        memo: String(r.memo || "")
-      };
-    });
-  } else { setNotice("これは記録JSONじゃないみたい。"); return; }
-  store.profile = {
-    name: String(parsed.profile.name || ""),
-    oshi: normalizeOshi(parsed.profile.oshi)
-  };
-  store.records = records;
-  if (Array.isArray(parsed.manualEvents)) {
-    store.manualEvents = parsed.manualEvents.filter(function (e) {
-      return e && e.id && e.date && e.title;
-    }).map(function (e) {
-      return { id: String(e.id), date: String(e.date), title: String(e.title),
-        venue: String(e.venue || ""), opening: "", startTime: "", price: null, tiers: [], ticketKinds: [], hasSales: false, url: "",
-        liveSlot: "", tokutenSlot: "", kind: e.kind === "tokuten" ? "tokuten" : "live", manual: true };
-    });
+  var normalized = normalizeBookData(parsed);
+  if (!confirmed) {
+    pendingImport = { text: text, count: Object.keys(normalized.records).length };
+    render();
+    return;
   }
+  pendingImport = null;
+  store = normalized;
+  suppressCelebrationOnce = true;
   save();
   setNotice("記録を読み込んだよ。");
   render();
@@ -2790,8 +3119,25 @@ document.addEventListener("click", function (ev) {
   var act = btn.getAttribute("data-act");
   var id = btn.getAttribute("data-id");
   if (act === "close-notice") setNotice("");
-  else if (act === "tab") { tab = btn.getAttribute("data-tab"); render(); window.scrollTo(0, 0); }
-  else if (act === "go-events") { tab = "events"; render(); window.scrollTo(0, 0); }
+  else if (act === "tab") { tab = btn.getAttribute("data-tab"); partEditorId = null; bulkConfirm = null; render(); window.scrollTo(0, 0); }
+  else if (act === "go-events") {
+    tab = "events"; partEditorId = null;
+    var targetId = btn.getAttribute("data-id"), targetDate = btn.getAttribute("data-date");
+    if (targetId) {
+      evView = "list";
+      evFilter.query = ""; evFilter.onlyAttended = false; evFilter.onlyPlanned = false;
+      evFilter.kind = "all"; evFilter.desc = false;
+      evFilter.month = targetDate ? Number(targetDate.slice(5, 7)) : 0;
+      evFilter.openId = targetId;
+    }
+    render();
+    if (targetId) {
+      setTimeout(function () {
+        var card = document.querySelector('[data-event-card="' + targetId + '"]');
+        if (card && card.scrollIntoView) card.scrollIntoView({ block: "start" });
+      }, 50);
+    } else window.scrollTo(0, 0);
+  }
   else if (act === "dismiss-onboard") { store.onboardDismissed = true; save(); render(); }
   else if (act === "dismiss-home-guide") { dismissHomeGuide(); render(); }
   else if (act === "toggle-oshi-editor") { oshiEditorOpen = !oshiEditorOpen; render(); }
@@ -2800,6 +3146,8 @@ document.addEventListener("click", function (ev) {
     if (!MEMBERS.some(function (m) { return m.id === id; })) return;
     store.profile.oshi = [id];
     store.onboardDismissed = true;
+    oshiEditorOpen = false;
+    suppressCelebrationOnce = true; /* 推しメン変更で過去分を一斉にお祝いしない */
     save(); render();
   }
   else if (act === "filter-month") { evFilter.month = Number(btn.getAttribute("data-month")); render(); }
@@ -2808,47 +3156,109 @@ document.addEventListener("click", function (ev) {
   else if (act === "filter-kind") { evFilter.kind = btn.getAttribute("data-kind"); render(); }
   else if (act === "filter-desc") { evFilter.desc = !evFilter.desc; render(); }
   else if (act === "toggle-add") { evFilter.showAdd = !evFilter.showAdd; render(); }
+  else if (act === "cancel-add-edit") {
+    addDraft = { date: "", title: "", venue: "", kind: "live", editId: null, dupConfirm: false };
+    evFilter.showAdd = false; render();
+  }
+  else if (act === "edit-manual") {
+    var target = null;
+    store.manualEvents.forEach(function (e) { if (e.id === id) target = e; });
+    if (target) {
+      addDraft = { date: target.date, title: target.title, venue: target.venue || "",
+        kind: target.kind === "tokuten" ? "tokuten" : "live", editId: target.id, dupConfirm: false };
+      tab = "events"; evView = "list"; evFilter.showAdd = true;
+      render(); window.scrollTo(0, 0);
+    }
+  }
   else if (act === "add-event") {
     var date = document.getElementById("add-date").value;
     var title = document.getElementById("add-title").value.trim();
     var venue = document.getElementById("add-venue").value.trim();
     var kind = document.getElementById("add-kind").value;
     var err = document.getElementById("add-error");
-    if (!/^2027-\d{2}-\d{2}$/.test(date)) { err.textContent = "2027年の日付を選んでね。"; err.style.display = "block"; return; }
+    addDraft = { date: date, title: title, venue: venue, kind: kind, editId: addDraft.editId, dupConfirm: addDraft.dupConfirm };
+    if (!/^2027-\d{2}-\d{2}$/.test(date) || !isValidDateStr(date)) { err.textContent = "2027年の日付を選んでね。"; err.style.display = "block"; return; }
     if (!title) { err.textContent = "公演名を入れてね。"; err.style.display = "block"; return; }
-    store.manualEvents.push({
-      id: "manual-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-      date: date, title: title, venue: venue, opening: "", startTime: "",
-      price: null, tiers: [], ticketKinds: [], hasSales: false, url: "", liveSlot: "", tokutenSlot: "",
-      kind: kind === "tokuten" ? "tokuten" : "live", manual: true
+    var dup = allEvents().some(function (e) {
+      return e.id !== addDraft.editId && e.date === date &&
+        normalizeTitle(e.title) === normalizeTitle(title);
     });
-    save(); evFilter.showAdd = false;
-    setNotice("公演を追加したよ。"); render();
+    if (dup && !addDraft.dupConfirm) { addDraft.dupConfirm = true; render(); return; }
+    var savedId = addDraft.editId;
+    if (savedId) {
+      store.manualEvents = store.manualEvents.map(function (e) {
+        if (e.id !== savedId) return e;
+        return { id: e.id, date: date, title: title, venue: venue, opening: e.opening || "",
+          startTime: e.startTime || "", price: null, tiers: [], ticketKinds: [], hasSales: false,
+          url: "", liveSlot: "", tokutenSlot: "", kind: kind === "tokuten" ? "tokuten" : "live", manual: true };
+      });
+    } else {
+      savedId = "manual-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      store.manualEvents.push({
+        id: savedId, date: date, title: title, venue: venue, opening: "", startTime: "",
+        price: null, tiers: [], ticketKinds: [], hasSales: false, url: "", liveSlot: "", tokutenSlot: "",
+        kind: kind === "tokuten" ? "tokuten" : "live", manual: true
+      });
+    }
+    save();
+    addDraft = { date: "", title: "", venue: "", kind: "live", editId: null, dupConfirm: false };
+    evFilter.showAdd = false;
+    /* 絞り込みで隠れないよう、その公演が見える状態にする */
+    evFilter.query = ""; evFilter.onlyAttended = false; evFilter.onlyPlanned = false;
+    evFilter.kind = "all"; evFilter.month = Number(date.slice(5, 7)); evFilter.openId = savedId;
+    rebuildSetlistAssignments();
+    setNotice("公演を保存したよ。"); render();
   }
   else if (act === "bulk") {
     var m = Number(btn.getAttribute("data-month"));
     var on = btn.getAttribute("data-on") === "1";
-    allEvents().forEach(function (e) {
-      if (Number(e.date.slice(5, 7)) !== m) return;
-      var rec = getRec(e.id);
-      if (!on) { rec.attended = false; rec.planned = false; }
-      else if (e.date > todayStr()) { rec.planned = true; rec.attended = false; }
-      else { rec.attended = true; rec.planned = false; }
-      store.records[e.id] = rec;
-    });
-    save(); render();
+    var ids = filteredEvents(allEvents())
+      .filter(function (e) { return Number(e.date.slice(5, 7)) === m; })
+      .map(function (e) { return e.id; });
+    bulkConfirm = { month: m, on: on, ids: ids };
+    render();
+  }
+  else if (act === "bulk-cancel") { bulkConfirm = null; render(); }
+  else if (act === "bulk-confirm") {
+    if (bulkConfirm) {
+      var byId = {};
+      allEvents().forEach(function (e) { byId[e.id] = e; });
+      bulkConfirm.ids.forEach(function (eid) {
+        var e = byId[eid];
+        if (!e) return;
+        var rec = getRec(eid);
+        if (!bulkConfirm.on) {
+          if (chekiTotal(rec) > 0) {
+            if (e.date > todayStr()) { rec.planned = true; rec.attended = false; }
+            else { rec.attended = true; rec.planned = false; }
+          } else { rec.attended = false; rec.planned = false; }
+        } else if (e.date > todayStr()) { rec.planned = true; rec.attended = false; }
+        else { rec.attended = true; rec.planned = false; }
+        store.records[eid] = normalizeRecord(eid, rec);
+      });
+      bulkConfirm = null;
+      save(); render();
+    }
   }
   else if (act === "toggle-attended") {
     /* スタンプは1個。前日までは参加予定の付け外し、当日以降は参加の付け外し。
        参加予定のまま当日になったら、押すと参加に変わる。
        参戦チェックはデフォルトの両方参加のまま。3択は自動で開かない */
     var rec1 = getRec(id);
-    if (rec1.attended) { rec1.attended = false; rec1.planned = false; }
-    else if (btn.getAttribute("data-date") > todayStr()) { rec1.planned = !rec1.planned; }
+    var evDate = btn.getAttribute("data-date") || eventDateOf(id) || todayStr();
+    if (rec1.attended && chekiTotal(rec1) > 0 && evDate <= todayStr()) {
+      setNotice("チェキが入ってるから参加のままにしてるよ。外す時はチェキを0枚にしてね。");
+      return;
+    }
+    if (rec1.attended) {
+      rec1.attended = false;
+      rec1.planned = evDate > todayStr() && chekiTotal(rec1) > 0;
+    }
+    else if (evDate > todayStr()) { rec1.planned = !rec1.planned; }
     else { rec1.attended = true; rec1.planned = false; }
     if (partEditorId === id) partEditorId = null;
     stampAnimId = (rec1.attended || rec1.planned) ? id : null;
-    store.records[id] = rec1; save(); refreshEventList();
+    store.records[id] = normalizeRecord(id, rec1); save(); refreshEventList();
     setTimeout(function () { stampAnimId = null; }, 400);
   }
   else if (act === "toggle-participation-editor") {
@@ -2858,9 +3268,11 @@ document.addEventListener("click", function (ev) {
   else if (act === "set-participation") {
     var recP = getRec(id);
     recP.participation = normalizeParticipation(btn.getAttribute("data-participation"));
-    recP.attended = true; recP.planned = false;
+    var pDate = eventDateOf(id);
+    if (pDate && pDate > todayStr()) { recP.planned = true; recP.attended = false; }
+    else { recP.attended = true; recP.planned = false; }
     partEditorId = null;
-    store.records[id] = recP; save(); refreshEventList();
+    store.records[id] = normalizeRecord(id, recP); save(); refreshEventList();
   }
   else if (act === "toggle-cheki-records") { chekiRecordsOpen = !chekiRecordsOpen; render(); }
   else if (act === "cheki-member-filter") { chekiMemberFilter = btn.getAttribute("data-member") || "all"; render(); }
@@ -2869,9 +3281,9 @@ document.addEventListener("click", function (ev) {
     confirmDeleteId = null; partEditorId = null; render();
   }
   else if (act === "song-scope") { songStatsScope = btn.getAttribute("data-scope") === "all" ? "all" : "attended"; render(); }
-  else if (act === "ev-view") { evView = btn.getAttribute("data-view") === "calendar" ? "calendar" : "list"; render(); }
-  else if (act === "cal-prev") { calMonth = Math.max(1, (calMonth || Number(todayStr().slice(5, 7))) - 1); render(); }
-  else if (act === "cal-next") { calMonth = Math.min(12, (calMonth || Number(todayStr().slice(5, 7))) + 1); render(); }
+  else if (act === "ev-view") { evView = btn.getAttribute("data-view") === "calendar" ? "calendar" : "list"; partEditorId = null; render(); }
+  else if (act === "cal-prev") { calMonth = Math.max(1, (calMonth || defaultCalMonth()) - 1); calSelectedDate = null; partEditorId = null; render(); }
+  else if (act === "cal-next") { calMonth = Math.min(12, (calMonth || defaultCalMonth()) + 1); calSelectedDate = null; partEditorId = null; render(); }
   else if (act === "cal-day") {
     var calDate = btn.getAttribute("data-date");
     calSelectedDate = calSelectedDate === calDate ? null : calDate;
@@ -2910,6 +3322,7 @@ document.addEventListener("click", function (ev) {
     save(); setNotice("公演を削除したよ。"); render();
   }
   else if (act === "celebrate-close") closeCelebration(allEvents());
+  else if (act === "celebrate-backdrop") { if (ev.target === btn) closeCelebration(allEvents()); }
   else if (act === "ach-detail") showAchDetail(id);
   else if (act === "ach-detail-close") closeAchDetail();
   else if (act === "ach-detail-backdrop") { if (ev.target === btn) closeAchDetail(); }
@@ -2918,7 +3331,7 @@ document.addEventListener("click", function (ev) {
     var codeInput = document.getElementById("sync-restore-code");
     restoreSync(codeInput ? codeInput.value : "");
   }
-  else if (act === "sync-restore-confirm") { if (pendingRestore) finishRestore(pendingRestore); }
+  else if (act === "sync-restore-confirm") confirmRestore();
   else if (act === "sync-restore-cancel") { pendingRestore = null; render(); }
   else if (act === "sync-toggle-code") { showSyncCode = !showSyncCode; renderSyncSection(); }
   else if (act === "sync-copy-code") { if (syncInfo) copyText(syncInfo.code, "復旧コードをコピーしたよ。大事に保管してね。"); }
@@ -2930,6 +3343,7 @@ document.addEventListener("click", function (ev) {
       syncInfo.updatedAt = syncConflict.updatedAt;
       syncInfo.dirty = false; saveSyncInfo();
       syncConflict = null; syncStatus = "synced";
+      suppressCelebrationOnce = true;
       setNotice("サーバーの記録に合わせたよ。");
       render();
     }
@@ -2945,6 +3359,7 @@ document.addEventListener("click", function (ev) {
   else if (act === "sync-delete") { confirmSyncAction = "delete"; renderSyncSection(); }
   else if (act === "sync-action-cancel") { confirmSyncAction = null; renderSyncSection(); }
   else if (act === "sync-disconnect-confirm") {
+    clearTimeout(syncTimer);
     syncInfo = null; saveSyncInfo();
     confirmSyncAction = null; syncConflict = null; syncStatus = "none"; showSyncCode = false;
     setNotice("この端末の連携を外したよ。サーバーの記録は残ってるよ。");
@@ -2953,10 +3368,11 @@ document.addEventListener("click", function (ev) {
   else if (act === "sync-delete-confirm") {
     var codeToDelete = syncInfo && syncInfo.code;
     confirmSyncAction = null;
+    clearTimeout(syncTimer);
     if (codeToDelete) {
       bookApi("", "DELETE", codeToDelete).then(function (r) {
         if (r.status === 200 || r.status === 404) {
-          syncInfo = null; saveSyncInfo();
+          if (syncInfo && syncInfo.code === codeToDelete) { syncInfo = null; saveSyncInfo(); }
           syncConflict = null; syncStatus = "none"; showSyncCode = false;
           setNotice("サーバーの記録を消したよ。");
         } else setNotice("消せなかったよ。通信を確認してね。");
@@ -2982,10 +3398,14 @@ document.addEventListener("click", function (ev) {
     box.style.display = box.style.display === "none" ? "block" : "none";
   }
   else if (act === "import-paste") importData(document.getElementById("import-paste").value);
+  else if (act === "import-confirm") { if (pendingImport) importData(pendingImport.text, true); }
+  else if (act === "import-cancel") { pendingImport = null; render(); }
   else if (act === "ask-reset") { confirmReset = true; render(); }
   else if (act === "cancel-reset") { confirmReset = false; render(); }
   else if (act === "do-reset") {
-    store = emptyStore(); confirmReset = false; save();
+    store = emptyStore(); confirmReset = false;
+    try { localStorage.setItem(ACH_SEEN_KEY, "[]"); } catch (e) { /* 無視 */ }
+    save();
     setNotice("記録をリセットしたよ。"); render();
   }
 });
@@ -3029,14 +3449,14 @@ document.addEventListener("change", function (ev) {
       rec4.ticketKindName = (ev && baseTicketKind(ev, kinds4)) || "一般";
       rec4.ticket = ev && typeof ev.price === "number" ? ev.price : rec4.ticket;
     } else if (el.value.indexOf("kind:") === 0) {
-      if (rec4.ticketKind === "free") rec4.ticket = null;
+      var newKindName = el.value.slice(5);
+      if (!(rec4.ticketKind === "named" && rec4.ticketKindName === newKindName)) rec4.ticket = null;
       rec4.ticketKind = "named";
-      rec4.ticketKindName = el.value.slice(5);
-      /* 金額は今の値を初期値として入力欄に出し、直してもらう */
+      rec4.ticketKindName = newKindName;
     } else if (el.value === "free") {
       rec4.ticketKind = "free"; rec4.ticketKindName = "無料"; rec4.ticket = 0;
     } else if (el.value === "other") {
-      if (rec4.ticketKind === "free") rec4.ticket = null;
+      if (rec4.ticketKind !== "other") rec4.ticket = null;
       rec4.ticketKind = "other"; rec4.ticketKindName = "その他";
     } else {
       rec4.ticketKind = null; rec4.ticketKindName = null; rec4.ticket = null;
@@ -3050,11 +3470,79 @@ document.addEventListener("change", function (ev) {
     putRec(rec5); refreshEventList();
   }
 });
+var fieldSaveTimer = null;
 document.addEventListener("input", function (ev) {
   var el = ev.target;
-  if (el.getAttribute && el.getAttribute("data-field") === "search") {
+  if (!el.getAttribute) return;
+  if (el.id === "sync-restore-code") { restoreCodeDraft = el.value; return; }
+  if (el.id === "add-date") { addDraft.date = el.value; addDraft.dupConfirm = false; return; }
+  if (el.id === "add-title") { addDraft.title = el.value; addDraft.dupConfirm = false; return; }
+  if (el.id === "add-venue") { addDraft.venue = el.value; return; }
+  if (el.id === "add-kind") { addDraft.kind = el.value; return; }
+  var field = el.getAttribute("data-field");
+  if (field === "search") {
     evFilter.query = el.value;
     refreshEventList();
+    return;
+  }
+  if (field !== "memo" && field !== "cheki-num" && field !== "ticket-other") return;
+  var id = el.getAttribute("data-id");
+  var memberId = el.getAttribute("data-member");
+  var value = el.value;
+  clearTimeout(fieldSaveTimer);
+  fieldSaveTimer = setTimeout(function () {
+    var rec = getRec(id);
+    if (field === "memo") rec.memo = value;
+    else if (field === "cheki-num") {
+      var n = parseInt(value, 10);
+      rec.cheki[memberId] = isNaN(n) ? 0 : clampChekiCount(n);
+    } else {
+      var t = value.replace(/[^0-9]/g, "");
+      if (rec.ticketKind !== "named") { rec.ticketKind = "other"; rec.ticketKindName = "その他"; }
+      rec.ticket = value.trim() === "" || t === "" ? null : Math.min(10000000, Number(t));
+    }
+    putRec(rec); /* 再描画はしない（入力中のフォーカスを守る） */
+  }, 400);
+});
+/* 複数タブ: 他タブの変更を取り込んで、古いstoreで上書きしない */
+window.addEventListener("storage", function (ev) {
+  if (ev.key === STORE_KEY && ev.newValue) {
+    try {
+      var parsed = JSON.parse(ev.newValue);
+      if (parsed && typeof parsed === "object") {
+        store = normalizeBookData(parsed);
+        rebuildSetlistAssignments();
+        render();
+      }
+    } catch (e) { /* 読めなければ今の表示のまま */ }
+  } else if (ev.key === SYNC_KEY) {
+    try {
+      syncInfo = ev.newValue ? JSON.parse(ev.newValue) : null;
+      if (syncInfo && !syncInfo.code) syncInfo = null;
+    } catch (e) { syncInfo = null; }
+    syncStatus = syncInfo ? (syncInfo.dirty ? "idle" : "synced") : "none";
+    renderSyncSection();
+  }
+});
+/* オンライン復帰時に未送信分を送る */
+window.addEventListener("online", function () {
+  if (syncInfo && syncInfo.dirty && syncStatus !== "conflict") syncNow();
+});
+/* モーダル: Escで閉じる・Tabをモーダル内に留める */
+document.addEventListener("keydown", function (ev) {
+  var modal = document.getElementById("ach-detail") || document.getElementById("celebrate");
+  if (!modal) return;
+  if (ev.key === "Escape") {
+    if (modal.id === "ach-detail") closeAchDetail();
+    else closeCelebration(allEvents());
+    return;
+  }
+  if (ev.key === "Tab") {
+    var focusables = modal.querySelectorAll("a[href], button:not([disabled])");
+    if (!focusables.length) return;
+    var first = focusables[0], last = focusables[focusables.length - 1];
+    if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
   }
 });
 document.getElementById("refresh-btn").addEventListener("click", function () { loadEvents(); loadSetlists(); });
@@ -3067,7 +3555,7 @@ initSync();
    違う環境（このプレビュー等）では失敗するので静かに無視する。記録の保存先は変えない。 */
 if ("serviceWorker" in navigator) {
   try {
-    var swPromise = navigator.serviceWorker.register("https://genba.dol-navi.com/comiqon/sw.js", { scope: "/comiqon/" });
+    var swPromise = navigator.serviceWorker.register("sw.js", { scope: "/comiqon/" });
     if (swPromise && swPromise.catch) swPromise.catch(function () { /* 登録できなくても通常表示 */ });
   } catch (e) { /* 無視 */ }
 }

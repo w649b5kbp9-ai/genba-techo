@@ -43,14 +43,45 @@ function formatCode(code) {
 function validBookData(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
   if (!data.profile || typeof data.profile !== "object" || Array.isArray(data.profile)) return false;
+  if (data.profile.name !== undefined && typeof data.profile.name !== "string") return false;
+  if (data.profile.oshi !== undefined && !Array.isArray(data.profile.oshi)) return false;
   if (!data.records || typeof data.records !== "object" || Array.isArray(data.records)) return false;
-  if (!Array.isArray(data.manualEvents)) return false;
+  if (!Array.isArray(data.manualEvents) || data.manualEvents.length > 1000) return false;
+  const recordIds = Object.keys(data.records);
+  if (recordIds.length > 5000) return false;
+  for (const id of recordIds) {
+    const r = data.records[id];
+    if (!r || typeof r !== "object" || Array.isArray(r)) return false;
+    if (r.cheki !== undefined) {
+      if (!r.cheki || typeof r.cheki !== "object" || Array.isArray(r.cheki)) return false;
+      for (const k of Object.keys(r.cheki)) {
+        const n = r.cheki[k];
+        if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 999) return false;
+      }
+    }
+    if (r.ticket !== undefined && r.ticket !== null &&
+        (typeof r.ticket !== "number" || !Number.isFinite(r.ticket) || r.ticket < 0 || r.ticket > 10000000)) return false;
+    if (r.memo !== undefined && (typeof r.memo !== "string" || r.memo.length > 5000)) return false;
+    if (r.ticketKindName !== undefined && r.ticketKindName !== null &&
+        (typeof r.ticketKindName !== "string" || r.ticketKindName.length > 60)) return false;
+  }
+  const seenManual = new Set();
+  for (const e of data.manualEvents) {
+    if (!e || typeof e !== "object" || Array.isArray(e)) return false;
+    if (typeof e.id !== "string" || !e.id || seenManual.has(e.id)) return false;
+    seenManual.add(e.id);
+    if (typeof e.title !== "string" || !e.title || e.title.length > 300) return false;
+    if (typeof e.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return false;
+    const dt = new Date(e.date + "T00:00:00Z");
+    if (Number.isNaN(dt.getTime()) || dt.toISOString().slice(0, 10) !== e.date) return false;
+    if (e.venue !== undefined && typeof e.venue !== "string") return false;
+  }
   return true;
 }
 
 async function readJsonBody(request) {
   const text = await request.text();
-  if (text.length > MAX_DATA_BYTES) return { error: "too_large" };
+  if (new TextEncoder().encode(text).length > MAX_DATA_BYTES) return { error: "too_large" };
   try {
     return { body: JSON.parse(text || "{}") };
   } catch {
@@ -78,11 +109,11 @@ async function authCodeHash(request) {
   return sha256Hex("genba-techo-code:" + code);
 }
 
-// /api/book/<group>[/create] を処理する。該当しないパスは null を返す。
+// /api/book/<group>[/create] を処理する。該当しないパスは404 JSONを返す。
 export async function handleBookApi(request, env) {
   const url = new URL(request.url);
   const m = url.pathname.match(/^\/api\/book\/([a-z0-9-]+)(\/create)?$/);
-  if (!m) return null;
+  if (!m) return json({ error: "not_found" }, 404);
   const group = m[1];
   if (!GROUPS.has(group)) return json({ error: "unknown_group" }, 404);
   if (!env.DB) return json({ error: "storage_unavailable" }, 503);
@@ -111,7 +142,10 @@ export async function handleBookApi(request, env) {
   }
 
   const codeHash = await authCodeHash(request);
-  if (!codeHash) return json({ error: "bad_code" }, 401);
+  if (!codeHash) {
+    if (await rateLimited(env, request, "authfail", 100)) return json({ error: "rate_limited" }, 429);
+    return json({ error: "bad_code" }, 401);
+  }
 
   if (request.method === "GET") {
     const row = await env.DB.prepare(
@@ -142,7 +176,10 @@ export async function handleBookApi(request, env) {
     const row = await env.DB.prepare(
       "SELECT data, version, updated_at FROM books WHERE code_hash = ?1 AND group_id = ?2"
     ).bind(codeHash, group).first();
-    if (!row) return json({ error: "not_found" }, 404);
+    if (!row) {
+      if (await rateLimited(env, request, "authfail", 100)) return json({ error: "rate_limited" }, 429);
+      return json({ error: "not_found" }, 404);
+    }
     return json(
       { error: "conflict", data: JSON.parse(row.data), version: row.version, updatedAt: row.updated_at },
       409
@@ -154,6 +191,7 @@ export async function handleBookApi(request, env) {
       "DELETE FROM books WHERE code_hash = ?1 AND group_id = ?2"
     ).bind(codeHash, group).run();
     if (res.meta && res.meta.changes === 1) return json({ ok: true });
+    if (await rateLimited(env, request, "authfail", 100)) return json({ error: "rate_limited" }, 429);
     return json({ error: "not_found" }, 404);
   }
 

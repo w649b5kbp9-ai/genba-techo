@@ -35,7 +35,12 @@
     background-position: 0 0, 7px 7px;
     background-size: 14px 14px, 28px 28px;
   }
-  main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem calc(2.5rem + env(safe-area-inset-bottom, 0px)); }
+  /* 1画面に収める: 100dvhレイアウト。極小画面では余白を詰めて崩れないようにする */
+  main {
+    max-width: 42rem; margin: 0 auto; height: 100dvh; min-height: 100svh;
+    display: flex; flex-direction: column; overflow: hidden;
+    padding: clamp(.9rem, 3.5dvh, 2rem) 1rem calc(clamp(.8rem, 3dvh, 2.5rem) + env(safe-area-inset-bottom, 0px));
+  }
   .bubble {
     position: relative; display: inline-block; background: var(--paper);
     border: 2.5px solid var(--ink); border-radius: 999px; padding: 6px 16px;
@@ -46,22 +51,22 @@
     background: var(--paper); border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
     transform: rotate(45deg) skew(12deg, 12deg); border-bottom-right-radius: 4px;
   }
-  h1 { margin: 1.4rem 0 0; font-size: clamp(2.2rem, 10vw, 3.4rem); line-height: 1.12; letter-spacing: .01em; }
+  h1 { margin: clamp(.7rem, 2.5dvh, 1.4rem) 0 0; font-size: clamp(2rem, min(10vw, 7dvh), 3.4rem); line-height: 1.12; letter-spacing: .01em; }
   h1 .year {
     display: inline-block; vertical-align: .32em; margin-left: .35rem; padding: 2px 12px;
     background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 999px;
     font-size: .42em; font-weight: 900; transform: rotate(-3deg);
     box-shadow: 3px 3px 0 rgba(38,32,25,.9);
   }
-  .lead { margin: .9rem 0 0; font-size: 1.02rem; font-weight: 700; line-height: 1.75; }
+  .lead { margin: clamp(.5rem, 1.8dvh, .9rem) 0 0; font-size: 1.02rem; font-weight: 700; line-height: 1.75; }
   .lead .dim { color: var(--dim); font-weight: 600; font-size: .92rem; }
-  .choose { margin: 2rem 0 .8rem; font-weight: 900; font-size: 1.05rem; }
+  .choose { margin: clamp(1rem, 3.5dvh, 2rem) 0 .8rem; font-weight: 900; font-size: 1.05rem; }
   .choose::before { content: "★ "; color: var(--accent); }
   .groups { display: grid; gap: 1rem; }
   @media (min-width: 560px) { .groups { grid-template-columns: 1fr 1fr; } .groups.single { grid-template-columns: 1fr; } }
   .card {
     display: block; text-decoration: none; color: inherit; background: var(--paper);
-    border: 2.5px solid var(--ink); border-radius: 18px; padding: 1.15rem;
+    border: 2.5px solid var(--ink); border-radius: 18px; padding: clamp(.85rem, 2.5dvh, 1.15rem);
     box-shadow: 5px 5px 0 rgba(38,32,25,.9);
     transition: transform .08s ease, box-shadow .08s ease;
     -webkit-tap-highlight-color: transparent;
@@ -71,20 +76,33 @@
   .card-name { font-size: 1.45rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
   .dots { display: flex; gap: 5px; margin-top: 7px; }
   .dots i { width: 13px; height: 13px; border-radius: 999px; border: 2px solid var(--ink); }
-  .card-desc { margin: .85rem 0 0; color: var(--dim); font-weight: 600; line-height: 1.7; font-size: .94rem; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: .85rem; }
+  .card-desc { margin: clamp(.5rem, 1.8dvh, .85rem) 0 0; color: var(--dim); font-weight: 600; line-height: 1.7; font-size: .94rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: clamp(.5rem, 1.8dvh, .85rem); }
   .chip {
     border: 2px solid var(--ink); background: #fff; border-radius: 999px;
     padding: 3px 11px; font-size: .78rem; font-weight: 800;
   }
   .open {
-    margin-top: 1.05rem; display: flex; align-items: center; justify-content: center; gap: .4rem;
+    margin-top: clamp(.7rem, 2.2dvh, 1.05rem); display: flex; align-items: center; justify-content: center; gap: .4rem;
     background: var(--accent); color: #fff; border: 2.5px solid var(--ink); border-radius: 12px;
     min-height: 50px; font-weight: 900; font-size: 1.02rem;
     box-shadow: 3px 3px 0 rgba(38,32,25,.9);
   }
-  footer { margin-top: 2.2rem; padding-top: 1rem; border-top: 1.5px dashed var(--border); color: var(--dim); font-size: .8rem; line-height: 1.8; }
+  footer { margin-top: auto; padding-top: clamp(.7rem, 2.5dvh, 1rem); border-top: 1.5px dashed var(--border); color: var(--dim); font-size: .8rem; line-height: 1.8; }
   footer a { color: var(--accent); font-weight: 700; }
+  @media (max-height: 640px) {
+    .lead { font-size: .92rem; line-height: 1.55; }
+    .card-name { font-size: 1.25rem; }
+    .card-desc { font-size: .86rem; line-height: 1.55; }
+    .open { min-height: 44px; }
+    footer { font-size: .72rem; line-height: 1.6; }
+  }
+  @media (max-height: 520px) {
+    .bubble { padding: 4px 12px; font-size: .85rem; }
+    .choose { margin-bottom: .5rem; }
+    .dots { margin-top: 4px; }
+    .chips { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -97,43 +115,25 @@
   </p>
 
   <p class="choose">グループを選んでね</p>
-  <div class="groups" id="groups"></div>
+  <!-- グループを増やす時は、ここにカードを1枚足す（pathは public/<path>/ に対応） -->
+  <div class="groups single" id="groups">
+    <a class="card" href="/comiqon/">
+      <div class="card-top">
+        <div>
+          <div class="card-name">こみっきゅおん！</div>
+          <div class="dots" aria-hidden="true"><i style="background:#e34850"></i><i style="background:#e9c943"></i><i style="background:#4288df"></i><i style="background:#69b978"></i><i style="background:#a17bd8"></i><i style="background:#f48fb1"></i></div>
+        </div>
+      </div>
+      <p class="card-desc">こみっきゅおん！の2027年の現場手帳。セトリも自動で入るよ。</p>
+      <div class="chips"><span class="chip">参戦スタンプ</span><span class="chip">チェキ記録</span><span class="chip">セトリ自動反映</span></div>
+      <div class="open">手帳をひらく →</div>
+    </a>
+  </div>
 
   <footer>
     非公式ファンメイドの手帳です。記録は端末に保存され、サーバー保存を始めると復旧コードで取り戻せます。<br />
     公演予定は <a href="https://dol-navi.com">ドルなび！</a> から取り込んでいます。
   </footer>
 </main>
-<script>
-  // グループを増やす時は、ここに1件足すだけ。
-  // path は public/<path>/ に対応する（例: public/comiqon/ → "comiqon"）。
-  const GROUPS = [
-    {
-      name: "こみっきゅおん！",
-      path: "comiqon",
-      desc: "こみっきゅおん！の2027年の現場手帳。セトリも自動で入るよ。",
-      colors: ["#e34850", "#e9c943", "#4288df", "#69b978", "#a17bd8", "#f48fb1"],
-      chips: ["参戦スタンプ", "チェキ記録", "セトリ自動反映"]
-    }
-  ];
-
-  const wrap = document.getElementById("groups");
-  if (GROUPS.length === 1) wrap.classList.add("single");
-  for (const g of GROUPS) {
-    const a = document.createElement("a");
-    a.className = "card";
-    a.href = "/" + g.path + "/";
-    const dots = g.colors.map(c => '<i style="background:' + c + '"></i>').join("");
-    const chips = g.chips.map(c => '<span class="chip">' + c + "</span>").join("");
-    a.innerHTML =
-      '<div class="card-top">' +
-        '<div><div class="card-name">' + g.name + '</div><div class="dots">' + dots + "</div></div>" +
-      "</div>" +
-      '<p class="card-desc">' + g.desc + "</p>" +
-      '<div class="chips">' + chips + "</div>" +
-      '<div class="open">手帳をひらく →</div>';
-    wrap.appendChild(a);
-  }
-</script>
 </body>
 </html>
