@@ -29,14 +29,23 @@
     margin: 0; color: var(--text); min-height: 100svh;
     font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
     background-color: var(--bg);
-    background-image:
-      radial-gradient(circle, rgba(38,32,25,.10) 1.1px, transparent 1.2px),
-      radial-gradient(circle, rgba(227,72,80,.14) 1.6px, transparent 1.7px);
-    background-position: 0 0, 7px 7px;
-    background-size: 14px 14px, 28px 28px;
   }
   /* 1画面に収める: 100dvhレイアウト。極小画面では余白を詰めて崩れないようにする */
+  /* 6色の紙吹雪 */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
+    background:
+      radial-gradient(circle at 8% 12%, #e34850 0 7px, transparent 8px),
+      radial-gradient(circle at 88% 8%, #e9c943 0 9px, transparent 10px),
+      radial-gradient(circle at 16% 42%, #4288df 0 6px, transparent 7px),
+      radial-gradient(circle at 92% 38%, #69b978 0 8px, transparent 9px),
+      radial-gradient(circle at 6% 74%, #a17bd8 0 8px, transparent 9px),
+      radial-gradient(circle at 90% 80%, #f48fb1 0 7px, transparent 8px),
+      radial-gradient(circle at 70% 22%, #f48fb1 0 5px, transparent 6px),
+      radial-gradient(circle at 28% 88%, #e9c943 0 6px, transparent 7px);
+  }
   main {
+    position: relative;
     max-width: 42rem; margin: 0 auto; height: 100dvh; min-height: 100svh;
     display: flex; flex-direction: column; overflow: hidden;
     padding: clamp(.9rem, 3.5dvh, 2rem) 1rem calc(clamp(.8rem, 3dvh, 2.5rem) + env(safe-area-inset-bottom, 0px));
@@ -44,7 +53,7 @@
   .bubble {
     position: relative; display: inline-block; background: var(--paper);
     border: 2.5px solid var(--ink); border-radius: 999px; padding: 6px 16px;
-    font-weight: 900; box-shadow: 3px 3px 0 rgba(38,32,25,.9);
+    font-weight: 900; box-shadow: 3px 3px 0 #e9c943;
   }
   .bubble::after {
     content: ""; position: absolute; left: 34px; bottom: -11px; width: 16px; height: 16px;
@@ -66,12 +75,16 @@
   @media (min-width: 560px) { .groups { grid-template-columns: 1fr 1fr; } .groups.single { grid-template-columns: 1fr; } }
   .card {
     display: block; text-decoration: none; color: inherit; background: var(--paper);
-    border: 2.5px solid var(--ink); border-radius: 18px; padding: clamp(.85rem, 2.5dvh, 1.15rem);
+    border: 2.5px solid var(--ink); border-radius: 18px; padding: 0 clamp(.85rem, 2.5dvh, 1.15rem) clamp(.85rem, 2.5dvh, 1.15rem);
+    overflow: hidden;
     box-shadow: 5px 5px 0 rgba(38,32,25,.9);
     transition: transform .08s ease, box-shadow .08s ease;
     -webkit-tap-highlight-color: transparent;
   }
   .card:active { transform: translate(3px,3px); box-shadow: 2px 2px 0 rgba(38,32,25,.9); }
+  /* メンバー全色バー */
+  .color-bars { display: flex; margin: 0 calc(-1 * clamp(.85rem, 2.5dvh, 1.15rem)) clamp(.7rem, 2.2dvh, 1rem); }
+  .color-bars i { flex: 1; height: 16px; display: block; }
   .card-top { display: flex; align-items: center; gap: .9rem; }
   .card-name { font-size: 1.45rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
   .dots { display: flex; gap: 5px; margin-top: 7px; }
@@ -82,9 +95,12 @@
     border: 2px solid var(--ink); background: #fff; border-radius: 999px;
     padding: 3px 11px; font-size: .78rem; font-weight: 800;
   }
+  .chips .chip:nth-child(1) { background: #fde3e4; }
+  .chips .chip:nth-child(2) { background: #e0edfc; }
+  .chips .chip:nth-child(3) { background: #efe7fa; }
   .open {
     margin-top: clamp(.7rem, 2.2dvh, 1.05rem); display: flex; align-items: center; justify-content: center; gap: .4rem;
-    background: var(--accent); color: #fff; border: 2.5px solid var(--ink); border-radius: 12px;
+    background: linear-gradient(90deg, #4288df, #69b978); color: #fff; border: 2.5px solid var(--ink); border-radius: 12px;
     min-height: 50px; font-weight: 900; font-size: 1.02rem;
     box-shadow: 3px 3px 0 rgba(38,32,25,.9);
   }
@@ -118,6 +134,7 @@
   <!-- グループを増やす時は、ここにカードを1枚足す（pathは public/<path>/ に対応） -->
   <div class="groups single" id="groups">
     <a class="card" href="/comiqon/">
+      <div class="color-bars" aria-hidden="true"><i style="background:#e34850"></i><i style="background:#e9c943"></i><i style="background:#4288df"></i><i style="background:#69b978"></i><i style="background:#a17bd8"></i><i style="background:#f48fb1"></i></div>
       <div class="card-top">
         <div>
           <div class="card-name">こみっきゅおん！</div>

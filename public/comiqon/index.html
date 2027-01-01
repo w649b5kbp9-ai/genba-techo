@@ -198,7 +198,12 @@
   .event-main { min-width: 0; flex: 1; text-align: left; }
   /* 参加予定スタンプ: 参加スタンプと区別できるよう推しカラーの薄地＋枠色 */
   .card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 10px; }
-  .cheki-picker { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px; }
+  /* ヒーローカードのボタンは3等分で高さを揃える */
+  .hero-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .hero-actions .chip { width: 100%; min-width: 0; min-height: 48px; padding: 6px 2px; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+  .hero-actions .chip:only-child { grid-column: 1 / -1; }
+  .cheki-picker { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; margin-top: 12px; }
+  .hero-card .cheki-picker { padding: 0 0 2px; }
   .member-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink); flex: none; }
   .stamp-planned {
     border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
@@ -360,6 +365,21 @@
   .ach-silver { --badge-deep: #5f6b7d; --badge-mid: #a3aec0; --badge-pale: #d6dde7; --badge-tint: #f2f5f8; }
   .ach-gold   { --badge-deep: #8f6d14; --badge-mid: #c6a44a; --badge-pale: #e9d9a4; --badge-tint: #fbf6e0; }
   .ach-memory { --badge-deep: var(--stamp-color, #a84a58); --badge-mid: var(--stamp-color, #a84a58); }
+  /* 虹バッジ（チェキ1000枚）: メンバー全色 */
+  .ach-rainbow {
+    --badge-deep: #7d55b8; --badge-mid: #d14d7e; --badge-pale: #e6c9f2; --badge-tint: #fdf2f8;
+    background: linear-gradient(160deg, #fde3e4 0%, #fdf3cf 22%, #e0edfc 44%, #e2f3e5 64%, #efe7fa 84%, #ffe3ef 100%);
+  }
+  .ach-rainbow .ach-medal {
+    background: conic-gradient(#e34850, #e9c943, #69b978, #4288df, #a17bd8, #f48fb1, #e34850);
+    border-color: #7d55b8;
+  }
+  .ach-rainbow .ach-badge-wrap.is-medal::before { background: linear-gradient(180deg, #e34850, #f48fb1); opacity: .8; }
+  .ach-rainbow .ach-badge-wrap.is-medal::after { background: linear-gradient(180deg, #4288df, #a17bd8); opacity: .8; }
+  .ach-rainbow .ach-tier {
+    background: linear-gradient(90deg, #e34850, #d9a400, #3d9e5f, #4288df, #a17bd8, #d14d7e);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
   .ach-card.locked {
     --badge-deep: #9a927f; --badge-mid: #c4bca9; --badge-pale: #ddd6c7; --badge-tint: #faf8f2;
     background: linear-gradient(180deg, #fffefb 0%, #faf8f2 100%);
@@ -671,7 +691,7 @@ function normalizeRecord(id, r) {
   return {
     eventId: String(id), attended: !!r.attended, planned: !!r.planned && !r.attended,
     participation: (r.participation === "live" || r.participation === "tokuten") ? r.participation : "both",
-    cheki: normalizeCheki(r.cheki), ticket: ticket, ticketKind: kind, ticketKindName: kindName,
+    cheki: normalizeCheki(r.cheki), chekiUnsigned: normalizeCheki(r.chekiUnsigned), ticket: ticket, ticketKind: kind, ticketKindName: kindName,
     memo: typeof r.memo === "string" ? r.memo.slice(0, 5000) : ""
   };
 }
@@ -1124,9 +1144,15 @@ function putRec(rec) {
   save();
   return rec;
 }
-function chekiTotal(r) {
-  if (!r || !r.cheki || typeof r.cheki !== "object") return 0;
-  return Object.keys(r.cheki).reduce(function (a, k) { return a + clampChekiCount(r.cheki[k]); }, 0);
+function chekiSumOf(obj) {
+  if (!obj || typeof obj !== "object") return 0;
+  return Object.keys(obj).reduce(function (a, k) { return a + clampChekiCount(obj[k]); }, 0);
+}
+function chekiTotal(r) { return r ? chekiSumOf(r.cheki) + chekiSumOf(r.chekiUnsigned) : 0; }
+function chekiUnsignedTotal(r) { return r ? chekiSumOf(r.chekiUnsigned) : 0; }
+function memberChekiCount(r, memberId) {
+  if (!r) return 0;
+  return clampChekiCount(r.cheki && r.cheki[memberId]) + clampChekiCount(r.chekiUnsigned && r.chekiUnsigned[memberId]);
 }
 /* ---------- 公演予定の取り込み ---------- */
 var dolnaviEvents = FALLBACK_EVENTS.slice();
@@ -1233,7 +1259,7 @@ function extractFromDolnavi(rawEvents, rawSlots) {
       url: String(e.url || ""),
       liveSlot: slots ? slots.live.join(" / ") : "",
       tokutenSlot: slots ? slots.tokuten.join(" / ") : "",
-      kind: kind, manual: false
+      kind: kind, manual: false, actsCount: e.acts.length
     });
   });
   events.sort(function (a, b) { return a.date.localeCompare(b.date) || (a.startTime && b.startTime ? a.startTime.localeCompare(b.startTime) : a.startTime ? -1 : b.startTime ? 1 : 0); });
@@ -1520,7 +1546,7 @@ var playlistData = null; /* {title, songs[]} */
 function playlistButtonHtml(source, eventId) {
   return '<button type="button" class="chip" data-act="playlist-open" data-source="' + source + '"' +
     (eventId ? ' data-id="' + esc(eventId) + '"' : "") +
-    ' style="min-height:36px;padding:4px 12px;font-size:.78rem">▶ プレイリスト</button>';
+    ' style="min-height:36px;padding:4px 12px;font-size:.78rem">▶ 曲を聞く</button>';
 }
 function modalXHtml(act) {
   return '<button type="button" class="modal-x" data-act="' + act + '" aria-label="閉じる">×</button>';
@@ -1533,7 +1559,7 @@ function showPlaylist(title, songs) {
   el.className = "celebrate-backdrop";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-modal", "true");
-  el.setAttribute("aria-label", "プレイリスト作成");
+  el.setAttribute("aria-label", "曲を聞く");
   el.setAttribute("data-act", "playlist-backdrop");
   var rows = playlistData.songs.map(function (name, i) {
     var hit = songLinks[normalizeSongName(name)];
@@ -1547,12 +1573,11 @@ function showPlaylist(title, songs) {
   }).join("");
   el.innerHTML = '<div class="celebrate-card" style="text-align:left;max-height:86dvh;overflow-y:auto">' +
     modalXHtml("playlist-close") +
-    '<span class="bubble bubble-accent small">プレイリスト</span>' +
+    '<span class="bubble bubble-accent small">曲を聞く</span>' +
     '<p class="black" style="margin:14px 0 0;font-size:1.05rem;line-height:1.5">' + esc(title) + "</p>" +
-    '<p class="xs dim" style="margin:6px 0 0;line-height:1.7">曲名リストをコピーして、SpotifyやApple Musicのプレイリスト作成に貼れるよ。各曲の丸ボタンから直接開くこともできるよ。</p>' +
+    '<p class="xs dim" style="margin:6px 0 0;line-height:1.7">各曲の丸ボタンから開いて聞けるよ。</p>' +
     '<ol style="list-style:none;margin:10px 0 0;padding:0">' + rows + "</ol>" +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">' +
-    '<button type="button" class="chip" data-act="playlist-copy" style="min-height:48px;flex:1">曲名リストをコピー</button>' +
     '<button type="button" class="chip" data-act="playlist-download" style="min-height:48px;flex:1">テキストで保存</button>' +
     "</div>" +
     '<button type="button" class="chip" data-act="playlist-close" style="margin-top:10px;min-height:48px;width:100%">閉じる</button>' +
@@ -1626,6 +1651,17 @@ function closeSongLives() {
   var el = document.getElementById("song-lives");
   if (el) el.remove();
 }
+/* 全体タイテへの導線（対バン・サーキットのみ。手動公演とワンマンには出さない） */
+function isTaiban(e) {
+  if (!e || e.manual) return false;
+  if (typeof e.actsCount === "number") return e.actsCount >= 2;
+  return !/ワンマン|ONE MAN|単独/.test(e.title || "");
+}
+function dolnaviButtonHtml(e) {
+  if (!isTaiban(e)) return "";
+  return '<a class="chip" href="https://dol-navi.com/?event=' + encodeURIComponent(e.id) +
+    '" target="_blank" rel="noopener noreferrer" aria-label="全体タイテをドルなび！で見る">♪ 全体タイテ ↗</a>';
+}
 function setlistHtml(e) {
   var sl = setlistFor(e);
   if (!sl) return "";
@@ -1664,7 +1700,7 @@ function computeStats(events) {
   });
   var memberCheki = MEMBERS.map(function (m) {
     return { id: m.id, name: m.name, color: m.color,
-      count: events.reduce(function (a, e) { return a + clampChekiCount(getRec(e.id).cheki[m.id]); }, 0) };
+      count: events.reduce(function (a, e) { return a + memberChekiCount(getRec(e.id), m.id); }, 0) };
   });
   var today = todayStr();
   var nextEvent = null;
@@ -1749,13 +1785,15 @@ var tab = "record";
 var songStatsScope = "attended";
 var chekiRecordsOpen = false;
 var chekiMemberFilter = "all";
+var chekiFilterOpen = false;
+var chekiSignMode = "signed"; /* signed | unsigned */
 var chekiDetailOpenId = null; /* attended=参加した現場 / all=全公演 */
 var notice = "";
 var TABS = [
   { id: "top", label: "トップ", icon: "⌂", href: "/" },
   { id: "record", label: "記録", icon: "✎" },
   { id: "events", label: "現場リスト", icon: "♪" },
-  { id: "stats", label: "統計", icon: "▥" },
+  { id: "stats", label: "統計", icon: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="10" width="4" height="7" rx="1" fill="currentColor"/><rect x="7" y="6" width="4" height="11" rx="1" fill="currentColor"/><rect x="13" y="2" width="4" height="15" rx="1" fill="currentColor"/></svg>' },
   { id: "result", label: "マイページ", icon: "★" }
 ];
 function oshiMember() {
@@ -1785,8 +1823,18 @@ function applyTheme() {
     root.setProperty("--ink", m.frame);
     root.setProperty("--frame-shadow", m.shadow);
   } else {
-    ["--accent","--accent-bright","--accent-soft","--on-accent","--on-bright",
-     "--bg","--dot-accent","--paper2","--border","--ink","--frame-shadow"].forEach(function (k) { root.removeProperty(k); });
+    /* 推しメン未選択（あとで選ぶ）は白系テーマ */
+    root.setProperty("--accent", "#4a4a4a");
+    root.setProperty("--accent-bright", "#8a8a8a");
+    root.setProperty("--accent-soft", "#f2f2f2");
+    root.setProperty("--on-accent", "#ffffff");
+    root.setProperty("--on-bright", "#ffffff");
+    root.setProperty("--bg", "#fafafa");
+    root.setProperty("--dot-accent", "rgba(0,0,0,.06)");
+    root.setProperty("--paper2", "#f2f2f2");
+    root.setProperty("--border", "#e2e2e2");
+    root.setProperty("--ink", "#333333");
+    root.setProperty("--frame-shadow", "rgba(0,0,0,.75)");
   }
   document.getElementById("head-bubble").textContent = m
     ? m.shortName + "推しの現場手帳だよ！"
@@ -1885,6 +1933,7 @@ function render() {
   else if (tab === "events") view.innerHTML = eventsHtml(events);
   else if (tab === "stats") view.innerHTML = statsHtml(stats);
   else view.innerHTML = resultHtml(events, stats);
+  view.innerHTML += onboardModalHtml();
   checkAchievementCelebration(events);
 }
 
@@ -1939,7 +1988,7 @@ var ACHIEVEMENT_GROUPS = [
     { id: "cheki-250", name: "チェキ250枚", desc: "チェキを合計250枚撮る", metric: "cheki", threshold: 250, unit: "枚", tier: "silver" },
     { id: "cheki-500", name: "チェキ500枚", desc: "チェキを合計500枚撮る", metric: "cheki", threshold: 500, unit: "枚", tier: "gold" },
     { id: "cheki-750", name: "チェキ750枚", desc: "チェキを合計750枚撮る", metric: "cheki", threshold: 750, unit: "枚", tier: "gold" },
-    { id: "cheki-1000", name: "チェキ1000枚", desc: "チェキを合計1000枚撮る", metric: "cheki", threshold: 1000, unit: "枚", tier: "gold" },
+    { id: "cheki-1000", name: "チェキ1000枚", desc: "チェキを合計1000枚撮る", metric: "cheki", threshold: 1000, unit: "枚", tier: "rainbow" },
     { id: "oshi-cheki-1", name: "推しメンとチェキ1枚", desc: "推しメンとチェキを合計1枚撮る", metric: "oshiCheki", threshold: 1, unit: "枚", tier: "bronze" },
     { id: "oshi-cheki-10", name: "推しメンとチェキ10枚", desc: "推しメンとチェキを合計10枚撮る", metric: "oshiCheki", threshold: 10, unit: "枚", tier: "bronze" },
     { id: "oshi-cheki-25", name: "推しメンとチェキ25枚", desc: "推しメンとチェキを合計25枚撮る", metric: "oshiCheki", threshold: 25, unit: "枚", tier: "bronze" },
@@ -1947,7 +1996,7 @@ var ACHIEVEMENT_GROUPS = [
     { id: "oshi-cheki-100", name: "推しメンとチェキ100枚", desc: "推しメンとチェキを合計100枚撮る", metric: "oshiCheki", threshold: 100, unit: "枚", tier: "silver" },
     { id: "oshi-cheki-250", name: "推しメンとチェキ250枚", desc: "推しメンとチェキを合計250枚撮る", metric: "oshiCheki", threshold: 250, unit: "枚", tier: "silver" },
     { id: "oshi-cheki-500", name: "推しメンとチェキ500枚", desc: "推しメンとチェキを合計500枚撮る", metric: "oshiCheki", threshold: 500, unit: "枚", tier: "gold" },
-    { id: "oshi-cheki-1000", name: "推しメンとチェキ1000枚", desc: "推しメンとチェキを合計1000枚撮る", metric: "oshiCheki", threshold: 1000, unit: "枚", tier: "gold" }
+    { id: "oshi-cheki-1000", name: "推しメンとチェキ1000枚", desc: "推しメンとチェキを合計1000枚撮る", metric: "oshiCheki", threshold: 1000, unit: "枚", tier: "rainbow" }
   ] },
   { id: "memory", title: "思い出の実績", items: [
     { id: "oneman", name: "ワンマン参戦", desc: "ワンマンライブに参戦する", metric: "oneman", threshold: 1, unit: "現場", tier: "memory" },
@@ -2242,7 +2291,7 @@ function achShareText(a) {
 function achCardHtml(a) {
   var def = a.def;
   var isMemory = def.tier === "memory";
-  var tierLabel = { bronze: "銅", silver: "銀", gold: "金", memory: "思い出" }[def.tier] || "";
+  var tierLabel = { bronze: "銅", silver: "銀", gold: "金", rainbow: "虹", memory: "思い出" }[def.tier] || "";
   var badge, cardStyle = "";
   if (isMemory) {
     /* C: スタンプ型 */
@@ -2396,7 +2445,7 @@ function showAchDetail(id) {
   list.forEach(function (x) { if (x.def.id === id) a = x; });
   if (!a) return;
   closeAchDetail();
-  var tierLabel = { bronze: "銅", silver: "銀", gold: "金", memory: "思い出" }[a.def.tier] || "";
+  var tierLabel = { bronze: "銅", silver: "銀", gold: "金", rainbow: "虹", memory: "思い出" }[a.def.tier] || "";
   var status = a.achieved
     ? "✓ " + (a.date ? achDateText(a.date) + " 達成" : "達成")
     : a.value + " / " + a.def.threshold + a.def.unit + "・あと" + a.remaining + a.def.unit;
@@ -2432,18 +2481,19 @@ function closeAchDetail() {
   var el = document.getElementById("ach-detail");
   if (el) el.remove();
 }
+function onboardModalHtml() {
+  if (store.profile.oshi.length > 0 || store.onboardDismissed) return "";
+  return '<div class="celebrate-backdrop" role="dialog" aria-modal="true" aria-label="推しメンを選んでね">' +
+    '<div class="celebrate-card" style="text-align:left;max-height:86dvh;overflow-y:auto">' +
+    '<span class="bubble" style="font-size:.9375rem">はじめまして！推しメンはだれ？</span>' +
+    '<p class="small bold" style="margin-top:16px;line-height:1.7">推しメンを1人選ぶと、手帳のボタンや吹き出しが推しカラーに着せ替わるよ。あとから記録タブの推しメン欄でいつでも変更できるよ。</p>' +
+    oshiChoiceButtonsHtml() +
+    '<button type="button" data-act="dismiss-onboard" class="small bold dim" style="margin-top:8px;min-height:48px;padding:12px 8px;text-decoration:underline">あとで選ぶ</button>' +
+    "</div></div>";
+}
 function recordHtml(events, stats) {
   var h = '<div class="stack record-view">';
   h += homeGuideCardHtml();
-  if (!(store.profile.oshi.length === 0 && !store.onboardDismissed)) h += oshiPanelHtml();
-  if (store.profile.oshi.length === 0 && !store.onboardDismissed) {
-    h += '<section class="panel-soft pad" aria-label="はじめの設定">' +
-      '<span class="bubble" style="font-size:.9375rem">はじめまして！推しメンはだれ？</span>' +
-      '<p class="small bold" style="margin-top:16px;line-height:1.7">推しメンを1人選ぶと、手帳のボタンや吹き出しが推しカラーに着せ替わるよ。あとから記録タブ上部の推しメン欄でいつでも変更できるよ。</p>' +
-      oshiChoiceButtonsHtml() +
-      '<button type="button" data-act="dismiss-onboard" class="small bold dim" style="margin-top:8px;min-height:48px;padding:12px 8px;text-decoration:underline">あとで選ぶ</button>' +
-      "</section>";
-  }
   var next = stats.nextEvent;
   if (next) {
     var meta = [next.venue,
@@ -2477,7 +2527,7 @@ function recordHtml(events, stats) {
       "</button>" +
       '<button type="button" class="chip" data-act="go-events" data-id="' + esc(next.id) + '" data-date="' + esc(next.date) +
       '" style="min-height:48px">現場リストで見る</button></div>' +
-      cardActionsHtml(next) +
+      cardActionsHtml(next, true) +
       "</section>";
   }
   var rows = [
@@ -2520,6 +2570,7 @@ function recordHtml(events, stats) {
   h += '<p class="xs dim" style="margin:12px 0 0;line-height:1.7">公演予定は自動で取り込んでるよ（特典会のみ・チェキ会のみの現場も含むよ）。新しい公演が発表されると分母が増えるから、参加率は登録済み公演に対する割合だよ。記録はこの端末に保存されて、サーバー保存を始めると自動でサーバーにも保存されるよ（マイページのバックアップ欄だよ）。</p>' +
     "</section>";
 
+  h += oshiPanelHtml();
   h += achievementsHtml(events);
 
   h += "</div>";
@@ -2649,9 +2700,7 @@ function eventsHtml(events) {
     }).join("") + "</span>" +
     '<button type="button" class="chip" data-act="filter-desc" aria-label="並び順を切り替える">' + (evFilter.desc ? "新しい順 ↓" : "古い順 ↑") + "</button>" +
     '<span class="num small dim" style="margin-left:auto" id="filter-count"></span></div>' +
-    '<button type="button" class="chip" data-act="toggle-add" aria-expanded="' + evFilter.showAdd + '" style="margin-top:12px">' +
-    (evFilter.showAdd ? "追加フォームを閉じる" : "＋ 公演を追加") + "</button>" +
-    (evFilter.showAdd ? addFormHtml() : "") + "</div>"
+    (evFilter.showAdd && addDraft.editId ? addFormHtml() : "") + "</div>"
       : "") +
     "</div>" +
     '<div id="event-list">' + eventListHtml(events) + "</div>";
@@ -2773,15 +2822,17 @@ function ticketLinkLabel(e) {
   var isTicket = ticketHosts.some(function (h) { return host === h || host.endsWith("." + h); });
   return isTicket ? "チケット購入へ" : "公演ページへ";
 }
-function cardActionsHtml(e) {
-  var h = '<div class="card-actions">';
+function cardActionsHtml(e, hero) {
+  var h = hero ? '<div class="hero-actions">' : '<div class="card-actions">';
   var label = e.date >= todayStr() ? ticketLinkLabel(e) : "";
   if (label) {
-    h += '<a class="chip" href="' + esc(e.url) + '" target="_blank" rel="noopener noreferrer">🎟 ' + label + " ↗</a>";
+    h += '<a class="chip" href="' + esc(e.url) + '" target="_blank" rel="noopener noreferrer">🎟 ' + (hero ? "チケット" : label) + " ↗</a>";
   }
   var chekiOpen = evFilter.chekiOpenId === e.id;
   h += '<button type="button" class="chip' + (chekiOpen ? " chip-on" : "") +
-    '" data-act="toggle-cheki" data-id="' + esc(e.id) + '" aria-expanded="' + chekiOpen + '">📸 チェキツイをする</button></div>';
+    '" data-act="toggle-cheki" data-id="' + esc(e.id) + '" aria-expanded="' + chekiOpen + '">' + (hero ? "📸 チェキツイ" : "📸 チェキツイをする") + "</button>";
+  if (hero) h += dolnaviButtonHtml(e);
+  h += "</div>";
   if (chekiOpen) {
     h += '<div class="cheki-picker" aria-label="チェキツイするメンバーを選んでね">' +
       MEMBERS.map(function (m) {
@@ -3035,12 +3086,22 @@ function eventDetailHtml(e, rec) {
     return '<div class="rowline dashed-row small" style="padding:6px 0"><dt>' + esc(r[0]) + '</dt><dd class="num">' + esc(r[1]) + "</dd></div>";
   }).join("") + "</dl>";
   if (e.url && /^https?:\/\//.test(e.url)) {
-    h += '<a href="' + esc(e.url) + '" target="_blank" rel="noreferrer" class="small bold" style="display:inline-block;padding:8px 0">公演ページを見る</a>';
+    h += '<a href="' + esc(e.url) + '" target="_blank" rel="noreferrer" class="small bold" style="display:inline-block;padding:8px 0;margin-right:14px">公演ページを見る</a>';
+  }
+  if (isTaiban(e)) {
+    h += '<a href="https://dol-navi.com/?event=' + encodeURIComponent(e.id) +
+      '" target="_blank" rel="noopener noreferrer" class="small bold" style="display:inline-block;padding:8px 0">♪ 全体タイテ ↗</a>';
   }
   h += setlistHtml(e);
   h += '<p class="small black" style="margin:16px 0 4px">チェキ枚数</p>' +
+    '<div style="display:flex;gap:6px;margin:0 0 8px" role="group" aria-label="サインの有無">' +
+    [["signed", "サインあり"], ["unsigned", "サインなし"]].map(function (k) {
+      return '<button type="button" class="chip' + (chekiSignMode === k[0] ? " chip-on" : "") +
+        '" data-act="cheki-sign-mode" data-mode="' + k[0] + '" aria-pressed="' + (chekiSignMode === k[0]) +
+        '" style="min-height:40px">' + k[1] + "</button>";
+    }).join("") + "</div>" +
     MEMBERS.map(function (m) {
-      var count = Number(rec.cheki[m.id]) || 0;
+      var count = Number((chekiSignMode === "unsigned" ? rec.chekiUnsigned : rec.cheki)[m.id]) || 0;
       var pop = popWord && popWord.eventId === e.id && popWord.memberId === m.id
         ? '<span class="pop-word" style="top:-46px;right:18px;--pop-bg:' + m.soft + ";--pop-ink:" + m.ink +
           '" aria-hidden="true">' + popWord.word + "</span>" : "";
@@ -3062,12 +3123,12 @@ function eventDetailHtml(e, rec) {
     esc(rec.memo) + "</textarea></div></div>";
   h += mediaSectionHtml(e);
   if (e.manual) {
-    h += '<div style="margin-top:16px;border-top:1.5px dashed var(--border);padding-top:12px">';
+    h += '<div style="margin-top:16px;border-top:1.5px dashed var(--border);padding-top:12px;display:flex;gap:10px;flex-wrap:wrap">';
     if (confirmDeleteId !== e.id) {
       h += '<button type="button" data-act="edit-manual" data-id="' + esc(e.id) +
-        '" class="small bold" style="min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:8px 16px;margin-right:8px">この公演を編集する</button>' +
+        '" class="small bold" style="min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:8px 16px;background:var(--paper)">この公演を編集する</button>' +
         '<button type="button" data-act="ask-delete" data-id="' + esc(e.id) +
-        '" class="small bold" style="min-height:44px;border:2px solid var(--accent);border-radius:12px;padding:8px 16px;color:var(--accent)">この公演を削除する</button>';
+        '" class="small bold" style="min-height:44px;border:2px solid var(--accent);border-radius:12px;padding:8px 16px;color:var(--accent);background:var(--paper)">この公演を削除する</button>';
     } else {
       h += '<div class="flexwrap" style="gap:8px"><span class="small bold">記録ごと消えるよ。本当に削除する？</span>' +
         '<button type="button" class="chip" data-act="cancel-delete">やめる</button>' +
@@ -3138,7 +3199,7 @@ function statsHtml(stats) {
   }
   h += "</section>";
   h += '<section class="paper pad"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">' +
-    '<span class="burst">披露した曲</span>' + playlistButtonHtml("stats") + "</div>" +
+    '<span class="burst">披露した曲</span></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">' +
     '<button type="button" class="chip' + (songStatsScope === "attended" ? " chip-on" : "") +
     '" data-act="song-scope" data-scope="attended" aria-pressed="' + (songStatsScope === "attended") + '">参加した現場</button>' +
@@ -3195,6 +3256,7 @@ function statsHtml(stats) {
 
 /* ---------- リザルトタブ ---------- */
 var resultPeriod = 0; /* 0=年間, 1-12=月 */
+var resultPeriodOpen = false;
 var confirmReset = false;
 var sharing = false;
 function periodData(events) {
@@ -3203,7 +3265,7 @@ function periodData(events) {
   var attended = periodEvents.filter(function (e) { return getRec(e.id).attended; });
   var byMember = MEMBERS.map(function (m) {
     return { id: m.id, name: m.name, color: m.color,
-      count: periodEvents.reduce(function (a, e) { return a + (Number(getRec(e.id).cheki[m.id]) || 0); }, 0) };
+      count: periodEvents.reduce(function (a, e) { return a + memberChekiCount(getRec(e.id), m.id); }, 0) };
   });
   return {
     events: periodEvents, attended: attended,
@@ -3212,6 +3274,7 @@ function periodData(events) {
     cheki: byMember.reduce(function (a, m) { return a + m.count; }, 0),
     topCheki: byMember.slice().sort(function (a, b) { return b.count - a.count; })[0],
     ticket: periodEvents.reduce(function (a, e) { return a + (getRec(e.id).ticket || 0); }, 0),
+    chekiUnsigned: periodEvents.reduce(function (a, e) { return a + chekiUnsignedTotal(getRec(e.id)); }, 0),
     label: resultPeriod === 0 ? "2027年" : "2027年" + resultPeriod + "月"
   };
 }
@@ -3278,10 +3341,10 @@ function chekiRecordsHtml(p) {
     .filter(function (x) { return chekiTotal(x.rec) > 0; })
     .sort(function (a, b) { return b.e.date.localeCompare(a.e.date); });
   var memberTotals = MEMBERS.map(function (m) {
-    return { m: m, count: list.reduce(function (a, x) { return a + (Number(x.rec.cheki[m.id]) || 0); }, 0) };
+    return { m: m, count: list.reduce(function (a, x) { return a + memberChekiCount(x.rec, m.id); }, 0) };
   }).filter(function (x) { return x.count > 0; });
   var shown = chekiMemberFilter === "all" ? list
-    : list.filter(function (x) { return (Number(x.rec.cheki[chekiMemberFilter]) || 0) > 0; });
+    : list.filter(function (x) { return memberChekiCount(x.rec, chekiMemberFilter) > 0; });
   var h = '<section class="paper pad"><span class="burst" style="margin-bottom:12px">チェキの記録</span>' +
     '<button type="button" class="btn-comic" data-act="toggle-cheki-records" aria-expanded="' + chekiRecordsOpen +
     '" style="min-height:52px">📸 チェキの記録を' + (chekiRecordsOpen ? "閉じる" : "見る") + "</button>";
@@ -3290,9 +3353,13 @@ function chekiRecordsHtml(p) {
       h += '<p class="small dim" style="margin:12px 0 0">この期間のチェキの記録はまだないよ。現場リストで公演を開いて枚数を入れてみてね。</p>';
     } else {
       var shownCheki = chekiMemberFilter === "all" ? p.cheki
-        : shown.reduce(function (a, x) { return a + clampChekiCount(x.rec.cheki[chekiMemberFilter]); }, 0);
+        : shown.reduce(function (a, x) { return a + memberChekiCount(x.rec, chekiMemberFilter); }, 0);
+      var filterMember = MEMBERS.filter(function (m) { return m.id === chekiMemberFilter; })[0];
       h += '<p class="small bold" style="margin:12px 0 0">' + esc(p.label) + " ・ 合計 " + shownCheki + "枚 ・ " + shown.length + "現場</p>" +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+        '<button type="button" class="chip" data-act="toggle-cheki-filter" aria-expanded="' + chekiFilterOpen +
+        '" style="margin-top:10px;min-height:44px">🔍 メンバーで絞り込み' +
+        (filterMember ? "：" + esc(filterMember.shortName) : "") + " " + (chekiFilterOpen ? "▴" : "▾") + "</button>" +
+        (chekiFilterOpen ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' : '<div style="display:none">') +
         '<button type="button" class="chip' + (chekiMemberFilter === "all" ? " chip-on" : "") +
         '" data-act="cheki-member-filter" data-member="all" aria-pressed="' + (chekiMemberFilter === "all") + '">全員</button>' +
         memberTotals.map(function (x) {
@@ -3303,11 +3370,13 @@ function chekiRecordsHtml(p) {
         }).join("") + "</div>" +
         '<ul style="list-style:none;margin:4px 0 0;padding:0">' +
         shown.map(function (x) {
-          var breakdown = MEMBERS.filter(function (m) { return (Number(x.rec.cheki[m.id]) || 0) > 0; })
+          var breakdown = MEMBERS.filter(function (m) { return memberChekiCount(x.rec, m.id) > 0; })
             .map(function (m) {
               return '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px">' +
                 '<span class="member-dot" style="background:' + m.color + '"></span>' +
-                esc(m.shortName) + " " + x.rec.cheki[m.id] + "枚</span>";
+                esc(m.shortName) + " " + memberChekiCount(x.rec, m.id) + "枚" +
+                (clampChekiCount(x.rec.chekiUnsigned && x.rec.chekiUnsigned[m.id]) > 0
+                  ? "（サインなし" + clampChekiCount(x.rec.chekiUnsigned[m.id]) + "）" : "") + "</span>";
             }).join("");
           var detailOpen = chekiDetailOpenId === x.e.id;
           return '<li class="dashed-row" style="padding:10px 0">' +
@@ -3331,19 +3400,24 @@ function resultHtml(events, stats) {
   var m = oshiMember();
   var oshiNameList = oshiNames();
   var rows = [
-    ["チェキ合計", p.cheki + " 枚" + (p.topCheki && p.topCheki.count > 0 ? "（最多 " + p.topCheki.name + " " + p.topCheki.count + "枚）" : "")]
+    ["チェキ合計", p.cheki + " 枚" + (p.chekiUnsigned > 0 ? "（サインなし " + p.chekiUnsigned + "枚）" : "") + (p.topCheki && p.topCheki.count > 0 ? "（最多 " + p.topCheki.name + " " + p.topCheki.count + "枚）" : "")]
   ];
   rows.push(["チケット代合計", yen(p.ticket)]);
   rows.push(["推しメン", oshiNameList.length ? oshiNameList.join("・") : "—"]);
   var postText = postTextOf(events, stats);
 
   var h = '<div class="stack">' +
-    '<div class="flexwrap" role="group" aria-label="リザルトの期間">' +
-    [0,1,2,3,4,5,6,7,8,9,10,11,12].map(function (mo) {
-      return '<button type="button" class="chip' + (resultPeriod === mo ? " chip-on" : "") +
-        '" data-act="result-period" data-month="' + mo + '" aria-pressed="' + (resultPeriod === mo) + '">' +
-        (mo === 0 ? "年間" : mo + "月") + "</button>";
-    }).join("") + "</div>" +
+    '<div><button type="button" class="chip" data-act="toggle-result-period" aria-expanded="' + resultPeriodOpen +
+    '" style="min-height:44px">🔍 期間：' + (resultPeriod === 0 ? "年間" : resultPeriod + "月") + " " +
+    (resultPeriodOpen ? "▴" : "▾") + "</button>" +
+    (resultPeriodOpen
+      ? '<div class="flexwrap" role="group" aria-label="リザルトの期間" style="margin-top:10px">' +
+        [0,1,2,3,4,5,6,7,8,9,10,11,12].map(function (mo) {
+          return '<button type="button" class="chip' + (resultPeriod === mo ? " chip-on" : "") +
+            '" data-act="result-period" data-month="' + mo + '" aria-pressed="' + (resultPeriod === mo) + '">' +
+            (mo === 0 ? "年間" : mo + "月") + "</button>";
+        }).join("") + "</div>"
+      : "") + "</div>" +
 
     '<section class="paper" style="overflow:hidden;position:relative" aria-label="' + esc(p.label) + 'のリザルトカード">' +
     '<div style="border-bottom:3px solid var(--ink);padding:16px 20px;background:' + (m ? m.color : "#e34850") +
@@ -3769,6 +3843,7 @@ document.addEventListener("click", function (ev) {
     store.records[id] = normalizeRecord(id, recP); save(); refreshEventList();
   }
   else if (act === "toggle-cheki-records") { chekiRecordsOpen = !chekiRecordsOpen; render(); }
+  else if (act === "toggle-cheki-filter") { chekiFilterOpen = !chekiFilterOpen; render(); }
   else if (act === "cheki-member-filter") { chekiMemberFilter = btn.getAttribute("data-member") || "all"; render(); }
   else if (act === "toggle-cheki-detail") {
     chekiDetailOpenId = chekiDetailOpenId === id ? null : id;
@@ -3796,9 +3871,10 @@ document.addEventListener("click", function (ev) {
   else if (act === "cheki-plus" || act === "cheki-minus") {
     var memberId = btn.getAttribute("data-member");
     var rec2 = getRec(id);
-    var cur = Number(rec2.cheki[memberId]) || 0;
+    var bucket = chekiSignMode === "unsigned" ? rec2.chekiUnsigned : rec2.cheki;
+    var cur = Number(bucket[memberId]) || 0;
     var next = Math.max(0, Math.min(999, cur + (act === "cheki-plus" ? 1 : -1)));
-    rec2.cheki[memberId] = next;
+    bucket[memberId] = next;
     if (act === "cheki-plus") {
       var words = ["ぱちっ！", "きらーん！", "にこっ！", "ぱしゃっ！"];
       popWord = { eventId: id, memberId: memberId, word: words[Math.floor(Math.random() * words.length)] };
@@ -3807,6 +3883,7 @@ document.addEventListener("click", function (ev) {
     putRec(rec2); refreshEventList();
     setTimeout(function () { stampAnimId = null; }, 400);
   }
+  else if (act === "cheki-sign-mode") { chekiSignMode = btn.getAttribute("data-mode") === "unsigned" ? "unsigned" : "signed"; refreshEventList(); }
   else if (act === "ask-delete") { confirmDeleteId = id; refreshEventList(); }
   else if (act === "cancel-delete") { confirmDeleteId = null; refreshEventList(); }
   else if (act === "delete-manual") {
@@ -3831,7 +3908,6 @@ document.addEventListener("click", function (ev) {
       if (ev && sl) showPlaylist(fmtDate(ev.date) + " " + ev.title + " セトリ", sl.songs.map(songTitleOf).filter(Boolean));
     }
   }
-  else if (act === "playlist-copy") copyText(playlistText(), "曲名リストをコピーしたよ。");
   else if (act === "playlist-download") {
     var blob = new Blob([playlistText()], { type: "text/plain;charset=utf-8" });
     var a = document.createElement("a");
@@ -3918,6 +3994,7 @@ document.addEventListener("click", function (ev) {
       }).catch(function () { setNotice("消せなかったよ。通信を確認してね。"); render(); });
     }
   }
+  else if (act === "toggle-result-period") { resultPeriodOpen = !resultPeriodOpen; render(); }
   else if (act === "result-period") { resultPeriod = Number(btn.getAttribute("data-month")); render(); }
   else if (act === "share-image") shareImage();
   else if (act === "copy-post") copyText(postTextOf(allEvents(), computeStats(allEvents())), "投稿文をコピーしたよ。");
@@ -3965,7 +4042,7 @@ document.addEventListener("change", function (ev) {
   if (field === "cheki-num") {
     var rec = getRec(id);
     var n = parseInt(el.value, 10);
-    rec.cheki[el.getAttribute("data-member")] = isNaN(n) ? 0 : Math.max(0, Math.min(999, n));
+    (chekiSignMode === "unsigned" ? rec.chekiUnsigned : rec.cheki)[el.getAttribute("data-member")] = isNaN(n) ? 0 : Math.max(0, Math.min(999, n));
     popWord = null; putRec(rec); refreshEventList();
   } else if (field === "memo") {
     var rec3 = getRec(id); rec3.memo = el.value; putRec(rec3);
@@ -4033,7 +4110,7 @@ document.addEventListener("input", function (ev) {
     if (field === "memo") rec.memo = value;
     else if (field === "cheki-num") {
       var n = parseInt(value, 10);
-      rec.cheki[memberId] = isNaN(n) ? 0 : clampChekiCount(n);
+      (chekiSignMode === "unsigned" ? rec.chekiUnsigned : rec.cheki)[memberId] = isNaN(n) ? 0 : clampChekiCount(n);
     } else {
       var t = value.replace(/[^0-9]/g, "");
       if (rec.ticketKind !== "named") { rec.ticketKind = "other"; rec.ticketKindName = "その他"; }

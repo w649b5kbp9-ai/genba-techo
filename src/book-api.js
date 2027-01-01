@@ -52,11 +52,13 @@ function validBookData(data) {
   for (const id of recordIds) {
     const r = data.records[id];
     if (!r || typeof r !== "object" || Array.isArray(r)) return false;
-    if (r.cheki !== undefined) {
-      if (!r.cheki || typeof r.cheki !== "object" || Array.isArray(r.cheki)) return false;
-      for (const k of Object.keys(r.cheki)) {
-        const n = r.cheki[k];
-        if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 999) return false;
+    for (const field of ["cheki", "chekiUnsigned"]) {
+      if (r[field] !== undefined) {
+        if (!r[field] || typeof r[field] !== "object" || Array.isArray(r[field])) return false;
+        for (const k of Object.keys(r[field])) {
+          const n = r[field][k];
+          if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 999) return false;
+        }
       }
     }
     if (r.ticket !== undefined && r.ticket !== null &&
