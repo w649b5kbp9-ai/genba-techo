@@ -457,12 +457,12 @@
 <script>
 "use strict";
 var MEMBERS = [
-  { id: "miyu", chekiTag: "#花チェキみゆ", name: "花咲みゆ", colorName: "赤", color: "#e34850", ink: "#d63a42", frame: "#a92430", shadow: "rgba(214,58,66,.72)", soft: "#fde3e4", onColor: "#ffffff", bg: "#fdeeee", dot: "rgba(227,72,80,.16)", border: "#efc6c9" },
-  { id: "runa", chekiTag: "#るなものがたり", name: "四宮るな", colorName: "黄", color: "#e9c943", ink: "#9a7b00", frame: "#7d6400", shadow: "rgba(154,123,0,.72)", soft: "#fdf3cf", onColor: "#262019", bg: "#fcf3d7", dot: "rgba(201,165,32,.24)", border: "#e8dcc0" },
-  { id: "nazuna", chekiTag: "#なづな釣り", name: "塩崎なづな", colorName: "青", color: "#4288df", ink: "#2f6fc4", frame: "#225691", shadow: "rgba(47,111,196,.72)", soft: "#e0edfc", onColor: "#ffffff", bg: "#eaf2fd", dot: "rgba(66,136,223,.16)", border: "#c2d7f2" },
-  { id: "sumina", chekiTag: "#えらいぞまちゅなが", name: "松永すみな", colorName: "緑", color: "#69b978", ink: "#3d8b4f", frame: "#2c6b3c", shadow: "rgba(61,139,79,.72)", soft: "#e2f3e5", onColor: "#262019", bg: "#ecf6ee", dot: "rgba(77,163,98,.18)", border: "#bfe0c7" },
-  { id: "haruno", chekiTag: "#はるのの愛あげるの", name: "月城はるの", colorName: "紫", color: "#a17bd8", ink: "#7d55b8", frame: "#624091", shadow: "rgba(125,85,184,.72)", soft: "#efe7fa", onColor: "#ffffff", bg: "#f3edfb", dot: "rgba(161,123,216,.18)", border: "#d8c9ee" },
-  { id: "momo", chekiTag: "#今日のいしももはま", name: "石浜もも", colorName: "ピンク", color: "#f48fb1", ink: "#d14d7e", frame: "#ad3864", shadow: "rgba(209,77,126,.72)", soft: "#fde7ef", onColor: "#262019", bg: "#fdf0f5", dot: "rgba(244,143,177,.24)", border: "#f4c9da" }
+  { id: "miyu", shortName: "みゆ", chekiTag: "#花チェキみゆ", name: "花咲みゆ", colorName: "赤", color: "#e34850", ink: "#d63a42", frame: "#a92430", shadow: "rgba(214,58,66,.72)", soft: "#fde3e4", onColor: "#ffffff", bg: "#fdeeee", dot: "rgba(227,72,80,.16)", border: "#efc6c9" },
+  { id: "runa", shortName: "るな", chekiTag: "#るなものがたり", name: "四宮るな", colorName: "黄", color: "#e9c943", ink: "#9a7b00", frame: "#7d6400", shadow: "rgba(154,123,0,.72)", soft: "#fdf3cf", onColor: "#262019", bg: "#fcf3d7", dot: "rgba(201,165,32,.24)", border: "#e8dcc0" },
+  { id: "nazuna", shortName: "なづな", chekiTag: "#なづな釣り", name: "塩崎なづな", colorName: "青", color: "#4288df", ink: "#2f6fc4", frame: "#225691", shadow: "rgba(47,111,196,.72)", soft: "#e0edfc", onColor: "#ffffff", bg: "#eaf2fd", dot: "rgba(66,136,223,.16)", border: "#c2d7f2" },
+  { id: "sumina", shortName: "すみな", chekiTag: "#えらいぞまちゅなが", name: "松永すみな", colorName: "緑", color: "#69b978", ink: "#3d8b4f", frame: "#2c6b3c", shadow: "rgba(61,139,79,.72)", soft: "#e2f3e5", onColor: "#262019", bg: "#ecf6ee", dot: "rgba(77,163,98,.18)", border: "#bfe0c7" },
+  { id: "haruno", shortName: "はるの", chekiTag: "#はるのの愛あげるの", name: "月城はるの", colorName: "紫", color: "#a17bd8", ink: "#7d55b8", frame: "#624091", shadow: "rgba(125,85,184,.72)", soft: "#efe7fa", onColor: "#ffffff", bg: "#f3edfb", dot: "rgba(161,123,216,.18)", border: "#d8c9ee" },
+  { id: "momo", shortName: "もも", chekiTag: "#今日のいしももはま", name: "石浜もも", colorName: "ピンク", color: "#f48fb1", ink: "#d14d7e", frame: "#ad3864", shadow: "rgba(209,77,126,.72)", soft: "#fde7ef", onColor: "#262019", bg: "#fdf0f5", dot: "rgba(244,143,177,.24)", border: "#f4c9da" }
 ];
 var GROUP = "こみっきゅおん！";
 var YEAR = "2027";
@@ -877,7 +877,10 @@ function computeStats(events) {
 
 /* ---------- 画面共通 ---------- */
 var tab = "record";
-var songStatsScope = "attended"; /* attended=参加した現場 / all=全公演 */
+var songStatsScope = "attended";
+var chekiRecordsOpen = false;
+var chekiMemberFilter = "all";
+var chekiDetailOpenId = null; /* attended=参加した現場 / all=全公演 */
 var notice = "";
 var TABS = [
   { id: "top", label: "トップ", icon: "⌂", href: "/" },
@@ -917,7 +920,7 @@ function applyTheme() {
      "--bg","--dot-accent","--paper2","--border","--ink","--frame-shadow"].forEach(function (k) { root.removeProperty(k); });
   }
   document.getElementById("head-bubble").textContent = m
-    ? m.name + "推しの現場手帳だよ！"
+    ? m.shortName + "推しの現場手帳だよ！"
     : "推しメンを選ぶと手帳の色が変わるよ！";
 }
 function setNotice(msg) {
@@ -1443,13 +1446,6 @@ function recordHtml(events, stats) {
 
   h += achievementsHtml(events);
 
-  /* プロフィール */
-  h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">プロフィール</span>' +
-    '<label class="lbl" for="profile-name">名前（ニックネーム）</label>' +
-    '<input id="profile-name" data-field="profile-name" value="' + esc(store.profile.name) + '" placeholder="例：きなこ" style="min-height:48px">' +
-    '<p class="small bold dim" style="margin:16px 0 0">推しメン（1人だけ選べるよ。その子の色が手帳の色になるよ）</p>' +
-    oshiChoiceButtonsHtml() +
-    '<p class="xs dim" style="margin:12px 0 0">入力は自動でこのブラウザに保存されるよ。</p></section>';
   h += "</div>";
   return h;
 }
@@ -1901,7 +1897,7 @@ function postTextOf(events, stats) {
   var p = periodData(events);
   var oshiNameList = oshiNames();
   return [
-    "こみっきゅおん！" + p.label + "現場リザルト" + (store.profile.name ? "（" + store.profile.name + "）" : ""),
+    "こみっきゅおん！" + p.label + "現場リザルト",
     "参加 " + p.attended.length + "/" + p.events.length + "公演（" + p.rate.toFixed(1) + "%）",
     "チェキ " + p.cheki + "枚" + (p.topCheki && p.topCheki.count > 0 ? "（最多は" + p.topCheki.name + " " + p.topCheki.count + "枚）" : ""),
     oshiNameList.length ? "推しメン：" + oshiNameList.join("・") : "",
@@ -1954,6 +1950,58 @@ function homeScreenGuideHtml() {
   return '<div style="margin-top:16px;border:1.5px dashed var(--border);border-radius:12px;padding:10px 12px">' +
     '<p class="small black" style="margin:0">ホーム画面に追加すると、アプリみたいにすぐ開けるよ</p></div>';
 }
+/* マイページのチェキ記録一覧。期間はリザルトの期間選択に合わせる */
+function chekiRecordsHtml(p) {
+  var list = p.events.map(function (e) { return { e: e, rec: getRec(e.id) }; })
+    .filter(function (x) { return chekiTotal(x.rec) > 0; })
+    .sort(function (a, b) { return b.e.date.localeCompare(a.e.date); });
+  var memberTotals = MEMBERS.map(function (m) {
+    return { m: m, count: list.reduce(function (a, x) { return a + (Number(x.rec.cheki[m.id]) || 0); }, 0) };
+  }).filter(function (x) { return x.count > 0; });
+  var shown = chekiMemberFilter === "all" ? list
+    : list.filter(function (x) { return (Number(x.rec.cheki[chekiMemberFilter]) || 0) > 0; });
+  var h = '<section class="paper pad"><span class="burst" style="margin-bottom:12px">チェキの記録</span>' +
+    '<button type="button" class="btn-comic" data-act="toggle-cheki-records" aria-expanded="' + chekiRecordsOpen +
+    '" style="min-height:52px">📸 チェキの記録を' + (chekiRecordsOpen ? "閉じる" : "見る") + "</button>";
+  if (chekiRecordsOpen) {
+    if (!list.length) {
+      h += '<p class="small dim" style="margin:12px 0 0">この期間のチェキの記録はまだないよ。現場リストで公演を開いて枚数を入れてみてね。</p>';
+    } else {
+      h += '<p class="small bold" style="margin:12px 0 0">' + esc(p.label) + " ・ 合計 " + p.cheki + "枚 ・ " + list.length + "現場</p>" +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+        '<button type="button" class="chip' + (chekiMemberFilter === "all" ? " chip-on" : "") +
+        '" data-act="cheki-member-filter" data-member="all" aria-pressed="' + (chekiMemberFilter === "all") + '">全員</button>' +
+        memberTotals.map(function (x) {
+          return '<button type="button" class="chip' + (chekiMemberFilter === x.m.id ? " chip-on" : "") +
+            '" data-act="cheki-member-filter" data-member="' + x.m.id + '" aria-pressed="' + (chekiMemberFilter === x.m.id) + '">' +
+            '<span class="member-dot" style="background:' + x.m.color + '"></span>' +
+            esc(x.m.shortName) + " " + x.count + "枚</button>";
+        }).join("") + "</div>" +
+        '<ul style="list-style:none;margin:4px 0 0;padding:0">' +
+        shown.map(function (x) {
+          var breakdown = MEMBERS.filter(function (m) { return (Number(x.rec.cheki[m.id]) || 0) > 0; })
+            .map(function (m) {
+              return '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px">' +
+                '<span class="member-dot" style="background:' + m.color + '"></span>' +
+                esc(m.shortName) + " " + x.rec.cheki[m.id] + "枚</span>";
+            }).join("");
+          var detailOpen = chekiDetailOpenId === x.e.id;
+          return '<li class="dashed-row" style="padding:10px 0">' +
+            '<button type="button" data-act="toggle-cheki-detail" data-id="' + esc(x.e.id) +
+            '" aria-expanded="' + detailOpen + '" aria-label="' + esc(x.e.title) + " の詳細を" + (detailOpen ? "閉じる" : "開く") +
+            '" style="display:block;width:100%;text-align:left;background:none;border:none;padding:0;cursor:pointer;color:inherit;font:inherit">' +
+            '<span style="display:flex;justify-content:space-between;gap:12px;align-items:baseline">' +
+            '<span class="small bold">' + fmtDate(x.e.date) + "　" + esc(x.e.title) + "</span>" +
+            '<span class="num black" style="flex:none;color:var(--accent)">' + chekiTotal(x.rec) + "枚 " +
+            '<span aria-hidden="true" class="dim">' + (detailOpen ? "▴" : "▾") + "</span></span></span>" +
+            (x.e.venue ? '<span class="xs dim" style="display:block;margin:2px 0 0">' + esc(x.e.venue) + "</span>" : "") +
+            '<span class="small" style="display:block;margin:4px 0 0">' + breakdown + "</span></button>" +
+            (detailOpen ? eventDetailHtml(x.e, x.rec) : "") + "</li>";
+        }).join("") + "</ul>";
+    }
+  }
+  return h + "</section>";
+}
 function resultHtml(events, stats) {
   var p = periodData(events);
   var m = oshiMember();
@@ -1976,8 +2024,7 @@ function resultHtml(events, stats) {
     '<section class="paper" style="overflow:hidden;position:relative" aria-label="' + esc(p.label) + 'のリザルトカード">' +
     '<div style="border-bottom:3px solid var(--ink);padding:16px 20px;background:' + (m ? m.color : "#e34850") +
     ";color:" + (m ? m.onColor : "#fff") + '">' +
-    '<p class="black" style="margin:0;font-size:1.125rem">' + esc(p.label) + " 現場リザルト" +
-    (store.profile.name ? " ・ " + esc(store.profile.name) : "") + "</p>" +
+    '<p class="black" style="margin:0;font-size:1.125rem">' + esc(p.label) + " 現場リザルト</p>" +
     '<p class="small bold" style="margin:0">こみっきゅおん！現場手帳</p></div>' +
     '<div class="pad">' +
     '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
@@ -1997,6 +2044,7 @@ function resultHtml(events, stats) {
       ? '<p class="small bold dim" style="margin:12px 0 0">この期間の公演はまだ登録されてないよ。発表されたら自動で取り込まれるよ。</p>' : "") +
     "</div></section>" +
 
+    chekiRecordsHtml(p) +
     '<section class="paper pad"><span class="burst" style="margin-bottom:12px">Xに共有する</span>' +
     '<button type="button" class="btn-comic" data-act="share-image" style="min-height:52px"' + (sharing ? " disabled" : "") + ">" +
     (sharing ? "画像を作ってるよ…" : "リザルト画像を共有／保存する") + "</button>" +
@@ -2027,7 +2075,7 @@ function resultHtml(events, stats) {
     h += '<button type="button" data-act="ask-reset" class="black" style="min-height:48px;width:100%;border:2px solid var(--stamp);border-radius:12px;padding:8px 16px;color:var(--stamp)">記録をリセットする</button>';
   } else {
     h += '<div style="border-radius:12px;border:2px solid var(--ink);background:var(--accent-soft);padding:12px">' +
-      '<p class="small bold" style="margin:0">プロフィールも含めて記録が全部消えるよ（公演予定は残るよ）。本当にリセットする？</p>' +
+      '<p class="small bold" style="margin:0">推しメンの設定も含めて記録が全部消えるよ（公演予定は残るよ）。本当にリセットする？</p>' +
       '<div class="grid2 grid2e" style="margin-top:12px;grid-template-columns:1fr 1fr">' +
       '<button type="button" class="chip" data-act="cancel-reset" style="min-height:48px">やめる</button>' +
       '<button type="button" data-act="do-reset" class="black" style="min-height:48px;border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--frame-shadow);border-radius:999px;background:var(--stamp);color:#fff">リセットする</button>' +
@@ -2086,7 +2134,7 @@ function shareImage() {
     c.font = font(900, 62);
     c.fillText(p.label + " 現場リザルト", W / 2, 155);
     c.font = font(800, 40);
-    c.fillText("こみっきゅおん！" + (store.profile.name ? " ・ " + store.profile.name : ""), W / 2, 215);
+    c.fillText("こみっきゅおん！", W / 2, 215);
     c.fillStyle = "#fffdf6"; rr(150, 300, 520, 92, 46); c.fill();
     c.lineWidth = 7; c.strokeStyle = ink; c.stroke();
     c.beginPath(); c.moveTo(240, 388); c.lineTo(215, 440); c.lineTo(300, 390); c.closePath();
@@ -2230,6 +2278,7 @@ function copyText(text, okMsg) {
 function refreshEventList() {
   var el = document.getElementById("event-list");
   if (el) el.innerHTML = eventListHtml(allEvents());
+  else if (tab === "result") render();
 }
 document.addEventListener("click", function (ev) {
   var btn = ev.target.closest ? ev.target.closest("[data-act]") : null;
@@ -2307,6 +2356,12 @@ document.addEventListener("click", function (ev) {
     partEditorId = null;
     store.records[id] = recP; save(); refreshEventList();
   }
+  else if (act === "toggle-cheki-records") { chekiRecordsOpen = !chekiRecordsOpen; render(); }
+  else if (act === "cheki-member-filter") { chekiMemberFilter = btn.getAttribute("data-member") || "all"; render(); }
+  else if (act === "toggle-cheki-detail") {
+    chekiDetailOpenId = chekiDetailOpenId === id ? null : id;
+    confirmDeleteId = null; partEditorId = null; render();
+  }
   else if (act === "song-scope") { songStatsScope = btn.getAttribute("data-scope") === "all" ? "all" : "attended"; render(); }
   else if (act === "toggle-cheki") {
     evFilter.chekiOpenId = evFilter.chekiOpenId === id ? null : id;
@@ -2378,9 +2433,7 @@ document.addEventListener("change", function (ev) {
   var field = el.getAttribute && el.getAttribute("data-field");
   if (!field) return;
   var id = el.getAttribute("data-id");
-  if (field === "profile-name") {
-    if (el.value !== store.profile.name) { store.profile.name = el.value; save(); }
-  } else if (field === "cheki-num") {
+  if (field === "cheki-num") {
     var rec = getRec(id);
     var n = parseInt(el.value, 10);
     rec.cheki[el.getAttribute("data-member")] = isNaN(n) ? 0 : Math.max(0, Math.min(999, n));
