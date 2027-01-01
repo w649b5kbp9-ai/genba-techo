@@ -601,6 +601,7 @@
     <span class="xs dim" id="refresh-status" aria-live="polite">予定を読み込んでるよ…</span>
   </div>
   <div id="view"></div>
+  <div id="onboard-root"></div>
 </main>
 <nav class="tabs" aria-label="タブ"><div class="inner" id="tabbar"></div></nav>
 
@@ -1933,7 +1934,7 @@ function render() {
   else if (tab === "events") view.innerHTML = eventsHtml(events);
   else if (tab === "stats") view.innerHTML = statsHtml(stats);
   else view.innerHTML = resultHtml(events, stats);
-  view.innerHTML += onboardModalHtml();
+  syncOnboardModal();
   checkAchievementCelebration(events);
 }
 
@@ -2481,10 +2482,18 @@ function closeAchDetail() {
   var el = document.getElementById("ach-detail");
   if (el) el.remove();
 }
+/* 初回モーダルは再描画のたびに作り直さない（ちらつき防止） */
+function syncOnboardModal() {
+  var root = document.getElementById("onboard-root");
+  if (!root) return;
+  var needed = store.profile.oshi.length === 0 && !store.onboardDismissed;
+  if (!needed) { if (root.firstChild) root.innerHTML = ""; return; }
+  if (root.firstChild) return;
+  root.innerHTML = onboardModalHtml();
+}
 function onboardModalHtml() {
-  if (store.profile.oshi.length > 0 || store.onboardDismissed) return "";
   return '<div class="celebrate-backdrop" role="dialog" aria-modal="true" aria-label="推しメンを選んでね">' +
-    '<div class="celebrate-card" style="text-align:left;max-height:86dvh;overflow-y:auto">' +
+    '<div class="celebrate-card" style="text-align:left;max-height:86dvh;overflow-y:auto;animation:none">' +
     '<span class="bubble" style="font-size:.9375rem">はじめまして！推しメンはだれ？</span>' +
     '<p class="small bold" style="margin-top:16px;line-height:1.7">推しメンを1人選ぶと、手帳のボタンや吹き出しが推しカラーに着せ替わるよ。あとから記録タブの推しメン欄でいつでも変更できるよ。</p>' +
     oshiChoiceButtonsHtml() +
