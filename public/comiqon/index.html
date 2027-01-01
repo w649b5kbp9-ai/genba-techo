@@ -153,10 +153,12 @@
     gap: 2px; border-radius: 12px; padding: 8px 0; font-size: .75rem; font-weight: 900; color: var(--dim);
     text-decoration: none; -webkit-tap-highlight-color: transparent;
   }
+  /* 選択中のタブは推しカラー（薄地＋上の太線＋推し色の文字） */
   nav.tabs button[aria-current="page"] {
-    border: 2px solid var(--ink); background: var(--accent); color: var(--on-accent);
-    box-shadow: 2px 2px 0 var(--frame-shadow);
+    border: 2px solid var(--ink); background: var(--accent-soft); color: var(--accent);
+    box-shadow: inset 0 4px 0 var(--accent-bright), 2px 2px 0 var(--frame-shadow);
   }
+  nav.tabs button[aria-current="page"] .ico { color: var(--accent-bright); }
   nav.tabs .ico { font-size: 1.125rem; line-height: 1; }
   .notice {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -279,6 +281,36 @@
     background: var(--accent-soft); color: var(--accent); border: 2px dashed var(--accent);
   }
   .cal-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--dim); opacity: .55; }
+  /* サブスクリンク（アイコンの丸ボタン） */
+  .song-links { display: flex; gap: 8px; margin-top: 4px; }
+  .song-link {
+    width: 36px; height: 36px; border-radius: 999px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--frame-shadow);
+    -webkit-tap-highlight-color: transparent; transition: transform .12s ease;
+  }
+  .song-link:active { transform: scale(.92); }
+  .song-link svg { width: 19px; height: 19px; display: block; }
+  .song-link-apple { background: linear-gradient(145deg, #fc5c7d, #e8324a); }
+  .song-link-spotify { background: #1db954; }
+  .song-link-youtube { background: #ff0033; }
+  /* 写メ・動画 */
+  .media-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .media-item { position: relative; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper2); padding: 0; cursor: pointer; }
+  .media-item img, .media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media-item .media-badge {
+    position: absolute; left: 6px; bottom: 6px; background: rgba(38,32,25,.75); color: #fff;
+    font-size: .68rem; font-weight: 800; border-radius: 999px; padding: 2px 8px;
+  }
+  .media-del {
+    position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 999px;
+    border: 2px solid var(--ink); background: var(--paper); font-weight: 900; line-height: 1; cursor: pointer;
+  }
+  .media-viewer {
+    position: fixed; inset: 0; z-index: 10001; background: rgba(20,16,12,.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px;
+  }
+  .media-viewer img, .media-viewer video { max-width: 100%; max-height: 78dvh; border-radius: 12px; }
   /* 統計ダッシュボード */
   .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .dash-tile {
@@ -305,6 +337,13 @@
     background: var(--paper); border: 3px solid var(--ink); border-radius: 20px;
     box-shadow: 6px 6px 0 var(--frame-shadow); padding: 28px 22px 22px; text-align: center;
     animation: celebrate-pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  .modal-x {
+    position: sticky; top: 0; float: right; z-index: 2;
+    width: 40px; height: 40px; margin: -8px -8px 0 8px; border-radius: 999px;
+    border: 2.5px solid var(--ink); background: var(--paper); color: var(--text);
+    font-size: 1.05rem; font-weight: 900; line-height: 1; cursor: pointer;
+    box-shadow: 2px 2px 0 var(--frame-shadow); -webkit-tap-highlight-color: transparent;
   }
   @keyframes celebrate-pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .confetti { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0;
@@ -537,7 +576,7 @@
     <span id="head-dots" style="margin-left:auto;display:flex;gap:4px" aria-hidden="true"></span>
   </div>
   <div id="notice"></div>
-  <div style="display:flex;align-items:center;gap:8px;padding:0 4px;margin-bottom:12px;flex-wrap:wrap">
+  <div id="refresh-row" style="display:none;align-items:center;gap:8px;padding:0 4px;margin-bottom:12px;flex-wrap:wrap">
     <button type="button" class="chip" id="refresh-btn">予定を取り込む</button>
     <span class="xs dim" id="refresh-status" aria-live="polite">予定を読み込んでるよ…</span>
   </div>
@@ -1348,6 +1387,103 @@ function setlistFor(e) {
   rebuildSetlistAssignments();
   return setlistAssign[e.id] || null;
 }
+/* ---------- 曲のサブスクリンク（ドルなび！の曲データから） ---------- */
+var songLinks = {}; /* 正規化した曲名 -> {apple, art} */
+var songLinksLoaded = false;
+function normalizeSongName(name) {
+  return String(name || "").toLowerCase()
+    .replace(/[(（][^)）]*ver\.?[^)）]*[)）]/gi, "")
+    .replace(/[\s　・!！?？.,、。'’"“”()（）\[\]【】~〜\-ー:：★]/g, "");
+}
+/* 全曲のジャケ写・リンク（シングル盤を優先してApple Musicで確認済み） */
+var EXTRA_SONG_LINKS = {
+  "メモリープリズム": ["https://music.apple.com/jp/album/%E3%83%A1%E3%83%A2%E3%83%AA%E3%83%BC%E3%83%97%E3%83%AA%E3%82%BA%E3%83%A0/1781150499?i=1781150655", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e8/98/40/e89840df-405f-2bb1-d451-07fbb0434584/4571640469800_cover.jpg/300x300bb.jpg"],
+  "プラチナAGE": ["https://music.apple.com/jp/album/%E3%83%97%E3%83%A9%E3%83%81%E3%83%8Aage/1750657887?i=1750658003", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/12/09/e7/1209e726-1757-9756-8c0a-972c69aeae3e/0198448475426_cover.jpg/300x300bb.jpg"],
+  "Million color": ["https://music.apple.com/jp/album/million-color/1886933685?i=1886933688", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/6c/87/9c/6c879cef-d485-bafb-3e70-ba4aa9f269b9/4550754642972_cover.jpg/300x300bb.jpg"],
+  "POP": ["https://music.apple.com/jp/album/pop/1829485364?i=1829485381", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/12/0e/4f/120e4f51-79d5-64b9-b302-7998c9ad20d2/4550711180806_cover.jpg/300x300bb.jpg"],
+  "aim for": ["https://music.apple.com/jp/album/aim-for/1867720604?i=1867720623", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/67/fa/b9/67fab9fb-f727-88f3-1c90-728fd4822a26/4550752491046_cover.jpg/300x300bb.jpg"],
+  "可能性パレード": ["https://music.apple.com/jp/album/%E5%8F%AF%E8%83%BD%E6%80%A7%E3%83%91%E3%83%AC%E3%83%BC%E3%83%89/1829602206?i=1829602539", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/70/ef/98/70ef987b-3dc1-65fd-245c-30f706973876/4550711193745_cover.jpg/300x300bb.jpg"],
+  "夏を走れ": ["https://music.apple.com/jp/album/%E5%A4%8F%E3%82%92%E8%B5%B0%E3%82%8C/1829602502?i=1829602505", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/0d/ae/78/0dae7807-37bc-8d13-7903-bf9cc9c0cff3/4550711193721_cover.jpg/300x300bb.jpg"],
+  "左ききのメイビーU": ["https://music.apple.com/jp/album/%E5%B7%A6%E3%81%8D%E3%81%8D%E3%81%AE%E3%83%A1%E3%82%A4%E3%83%93%E3%83%BCu/6789592316?i=6789592318", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fe/8c/54/fe8c543a-e271-bd50-5c22-a1fefc51236a/4988044082816.png/300x300bb.jpg"],
+  "7days Believer": ["https://music.apple.com/jp/album/7days-believer/1829863395?i=1829863396", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/72/a7/7e/72a77e4a-22b6-554f-dc6b-8ef975d54a4c/4550711213993_cover.jpg/300x300bb.jpg"],
+  "サニーベイベー": ["https://music.apple.com/jp/album/%E3%82%B5%E3%83%8B%E3%83%BC%E3%83%99%E3%82%A4%E3%83%99%E3%83%BC/1894427385?i=1894427386", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/3b/fa/f2/3bfaf21e-2c29-54c6-22f5-724eedd445d9/4550755551624_cover.jpg/300x300bb.jpg"],
+  "角を曲がれば、君がいる": ["https://music.apple.com/jp/album/%E8%A7%92%E3%82%92%E6%9B%B2%E3%81%8C%E3%82%8C%E3%81%B0-%E5%90%9B%E3%81%8C%E3%81%84%E3%82%8B/1829466451?i=1829466712", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/81/66/6c/81666cc9-e625-782f-ee90-456e99288a51/4550711180820_cover.jpg/300x300bb.jpg"],
+  "NEO WORLD ORDER": ["https://music.apple.com/jp/album/neo-world-order/6789592316?i=6789592321", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fe/8c/54/fe8c543a-e271-bd50-5c22-a1fefc51236a/4988044082816.png/300x300bb.jpg"],
+  "LOVE LOVE Panic": ["https://music.apple.com/jp/album/love-love-panic/1870573275?i=1870573587", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/cc/d5/3c/ccd53c55-9743-f396-86c6-4a6d61f0c172/4550752754226_cover.jpg/300x300bb.jpg"],
+  "君とリライト": ["https://music.apple.com/jp/album/%E5%90%9B%E3%81%A8%E3%83%AA%E3%83%A9%E3%82%A4%E3%83%88/6772765258?i=6772765261", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5f/6b/ee/5f6bee8e-527e-0343-a6d8-f5348769d1d2/4550756918709_cover.jpg/300x300bb.jpg"],
+  "Crystal": ["https://music.apple.com/jp/album/crystal/6816640783?i=6816640788", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/df/4b/05/df4b0543-e24d-50a0-6137-2e1b68b0c863/4550760991934_cover.jpg/300x300bb.jpg"],
+  "拝啓さまざまSUMMER": ["https://music.apple.com/jp/album/%E6%8B%9D%E5%95%93%E3%81%95%E3%81%BE%E3%81%96%E3%81%BEsummer/6789592938?i=6789592943", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/25/0b/41250b9d-9f04-796e-e838-e8034827775c/4988044093508.png/300x300bb.jpg"],
+  "Just Moment": ["https://music.apple.com/jp/album/just-moment/1829601801?i=1829601808", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/85/c6/3c/85c63c21-9fd3-c8f6-b80a-9e6c3b5ee06d/4550711193769_cover.jpg/300x300bb.jpg"],
+  "超越展開POROPOROコミッキュ": ["https://music.apple.com/jp/album/%E8%B6%85%E8%B6%8A%E5%B1%95%E9%96%8Bporoporo%E3%82%B3%E3%83%9F%E3%83%83%E3%82%AD%E3%83%A5/6789592316?i=6789592317", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fe/8c/54/fe8c543a-e271-bd50-5c22-a1fefc51236a/4988044082816.png/300x300bb.jpg"],
+  "リボン:Reborn": ["https://music.apple.com/jp/album/%E3%83%AA%E3%83%9C%E3%83%B3-reborn/6789592938?i=6789592944", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/25/0b/41250b9d-9f04-796e-e838-e8034827775c/4988044093508.png/300x300bb.jpg"],
+  "endlessly": ["https://music.apple.com/jp/album/endlessly/6794751754?i=6794751771", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/8c/91/aa/8c91aad5-ebf4-75d3-8ca6-214369476d7a/4550758929338_cover.jpg/300x300bb.jpg"],
+  "ゆめゆめ": ["https://music.apple.com/jp/album/%E3%82%86%E3%82%81%E3%82%86%E3%82%81/1754919181?i=1754919230", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/ff/87/72/ff877228-819e-3386-e85b-60d52990a431/0198448602129_cover.jpg/300x300bb.jpg"],
+  "グッドモーニングコール": ["https://music.apple.com/jp/album/%E3%82%B0%E3%83%83%E3%83%89%E3%83%A2%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0%E3%82%B3%E3%83%BC%E3%83%AB/1723241413?i=1723241415", "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/51/86/ee/5186ee73-a990-350d-e95c-13c9d201ce21/3617222364512_cover.jpg/300x300bb.jpg"],
+  "たちこぎペダル": ["https://music.apple.com/jp/album/%E3%81%9F%E3%81%A1%E3%81%93%E3%81%8E%E3%83%9A%E3%83%80%E3%83%AB/6789592938?i=6789592949", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/25/0b/41250b9d-9f04-796e-e838-e8034827775c/4988044093508.png/300x300bb.jpg"],
+  "CatchだFuture": ["https://music.apple.com/jp/album/catch%E3%81%A0future/6836159004?i=6836159006", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/9d/8a/e0/9d8ae0b6-5977-028c-aa63-d7b421b75dfa/4550796790167_cover.jpg/300x300bb.jpg"],
+  "ヤムヤムウォーアイニー": ["https://music.apple.com/jp/album/%E3%83%A4%E3%83%A0%E3%83%A4%E3%83%A0%E3%82%A6%E3%82%A9%E3%83%BC%E3%82%A2%E3%82%A4%E3%83%8B%E3%83%BC/1764288661?i=1764288666", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/5f/ae/34/5fae343d-9023-d313-6ce8-bf960d9eedbb/0198448872089_cover.jpg/300x300bb.jpg"],
+  "JUMP": ["https://music.apple.com/jp/album/jump/6789592316?i=6789592319", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fe/8c/54/fe8c543a-e271-bd50-5c22-a1fefc51236a/4988044082816.png/300x300bb.jpg"],
+  "Dear My Sunshine": ["https://music.apple.com/jp/album/dear-my-sunshine/1829863498?i=1829863500", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/20/9e/60/209e6069-14d7-2842-f046-eb22ac0b143a/4550711213979_cover.jpg/300x300bb.jpg"],
+  "かくりつなんぱーせんと": ["https://music.apple.com/jp/album/%E3%81%8B%E3%81%8F%E3%82%8A%E3%81%A4%E3%81%AA%E3%82%93%E3%81%B1%E3%83%BC%E3%81%9B%E3%82%93%E3%81%A8/6789592938?i=6789592946", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/25/0b/41250b9d-9f04-796e-e838-e8034827775c/4988044093508.png/300x300bb.jpg"],
+  "Superhero": ["https://music.apple.com/jp/album/superhero/1787379945?i=1787379946", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4a/d8/a1/4ad8a195-37e8-f00a-7efc-c43d67d09cfd/4571640673269_cover.jpg/300x300bb.jpg"],
+  "おねがいかみさま": ["https://music.apple.com/jp/album/%E3%81%8A%E3%81%AD%E3%81%8C%E3%81%84%E3%81%8B%E3%81%BF%E3%81%95%E3%81%BE/6789592316?i=6789592320", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/fe/8c/54/fe8c543a-e271-bd50-5c22-a1fefc51236a/4988044082816.png/300x300bb.jpg"],
+  "スイーツ・オペラ": ["https://music.apple.com/jp/album/%E3%82%B9%E3%82%A4%E3%83%BC%E3%83%84-%E3%82%AA%E3%83%9A%E3%83%A9/1791900020?i=1791900030", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/04/cb/28/04cb28f6-2a7d-5076-1ce2-1bf7e3200eda/4571640797293_cover.jpg/300x300bb.jpg"],
+  "快晴": ["https://music.apple.com/jp/album/%E5%BF%AB%E6%99%B4/6844325529?i=6844325537", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/b3/d4/ef/b3d4efa6-fc59-0ddf-8357-01e209eea57c/4550797412648_cover.jpg/300x300bb.jpg"],
+  "だりらりだりらら": ["https://music.apple.com/jp/album/%E3%81%A0%E3%82%8A%E3%82%89%E3%82%8A%E3%81%A0%E3%82%8A%E3%82%89%E3%82%89/6789592938?i=6789592941", "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/41/25/0b/41250b9d-9f04-796e-e838-e8034827775c/4988044093508.png/300x300bb.jpg"],
+  "グッドナイトワールド": ["https://music.apple.com/jp/album/%E3%82%B0%E3%83%83%E3%83%89%E3%83%8A%E3%82%A4%E3%83%88%E3%83%AF%E3%83%BC%E3%83%AB%E3%83%89/1725401024?i=1725401029", "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/8b/b3/f1/8bb3f18a-5093-52a3-8fda-ebf0fec987d2/3617222411667_cover.jpg/300x300bb.jpg"],
+  "GAO★ぷんでらめっチョ": ["https://music.apple.com/jp/album/gao-%E3%81%B7%E3%82%93%E3%81%A7%E3%82%89%E3%82%81%E3%81%A3%E3%83%81%E3%83%A7/1761483193?i=1761483439", "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/62/b3/b3/62b3b3ad-7700-eecc-9ffa-dc6fdd2cc0bf/0198448798464_cover.jpg/300x300bb.jpg"]
+};
+function applySongData(data) {
+  var list = data && data["こみっきゅおん！"];
+  if (!Array.isArray(list)) return;
+  list.forEach(function (row) {
+    if (!Array.isArray(row) || !row[0]) return;
+    songLinks[normalizeSongName(row[0])] = { apple: row[1] || "", art: row[2] || "" };
+  });
+  Object.keys(EXTRA_SONG_LINKS).forEach(function (name) {
+    songLinks[normalizeSongName(name)] = { apple: EXTRA_SONG_LINKS[name][0], art: EXTRA_SONG_LINKS[name][1] };
+  });
+  songLinksLoaded = true;
+  if (tab === "stats") render();
+}
+function loadSongLinks() {
+  fetch("/api/songs").then(function (r) {
+    if (!r.ok) throw new Error("songs " + r.status);
+    return r.text();
+  }).then(function (text) {
+    var marker = "window.DOLNAVI_SONGS=";
+    var i = text.indexOf(marker);
+    if (i < 0) throw new Error("no songs");
+    var json = text.slice(i + marker.length).trim().replace(/;\s*$/, "");
+    applySongData(JSON.parse(json));
+  }).catch(function () {
+    /* プロキシが無い環境（テスト等）は従来のscript読み込みにフォールバック */
+    var script = document.createElement("script");
+    script.src = "https://dol-navi.com/songs-data.js";
+    script.onload = function () { applySongData(window.DOLNAVI_SONGS); };
+    script.onerror = function () { applySongData({}); };
+    document.head.appendChild(script);
+  });
+}
+function songLinksHtml(name) {
+  var q = encodeURIComponent("こみっきゅおん！ " + name);
+  var hit = songLinks[normalizeSongName(name)];
+  var apple = hit && hit.apple ? hit.apple : "https://music.apple.com/jp/search?term=" + q;
+  var icons = {
+    apple: '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>',
+    spotify: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5.5 9.2c4.3-1.3 8.9-1 12.8 1"/><path d="M6.3 12.6c3.6-1 7.4-.7 10.6.9"/><path d="M7 15.8c2.9-.8 5.9-.5 8.5.8"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>'
+  };
+  var link = function (href, label, cls, icon) {
+    return '<a class="song-link ' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" ' +
+      'aria-label="' + label + 'で「' + esc(name) + '」を開く" title="' + label + '">' + icon + "</a>";
+  };
+  return '<span class="song-links">' +
+    link(apple, "Apple Music", "song-link-apple", icons.apple) +
+    link("https://open.spotify.com/search/" + q, "Spotify", "song-link-spotify", icons.spotify) +
+    link("https://www.youtube.com/results?search_query=" + q, "YouTube", "song-link-youtube", icons.youtube) +
+    "</span>";
+}
 var loadingSetlists = false;
 var setlistsLoadGen = 0;
 function loadSetlists() {
@@ -1379,10 +1515,122 @@ function loadSetlists() {
     /* 取得できなければ今の表示のまま */
   });
 }
+/* ---------- プレイリスト作成 ---------- */
+var playlistData = null; /* {title, songs[]} */
+function playlistButtonHtml(source, eventId) {
+  return '<button type="button" class="chip" data-act="playlist-open" data-source="' + source + '"' +
+    (eventId ? ' data-id="' + esc(eventId) + '"' : "") +
+    ' style="min-height:36px;padding:4px 12px;font-size:.78rem">▶ プレイリスト</button>';
+}
+function modalXHtml(act) {
+  return '<button type="button" class="modal-x" data-act="' + act + '" aria-label="閉じる">×</button>';
+}
+function showPlaylist(title, songs) {
+  playlistData = { title: title, songs: songs.slice() };
+  closePlaylist();
+  var el = document.createElement("div");
+  el.id = "playlist";
+  el.className = "celebrate-backdrop";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", "プレイリスト作成");
+  el.setAttribute("data-act", "playlist-backdrop");
+  var rows = playlistData.songs.map(function (name, i) {
+    var hit = songLinks[normalizeSongName(name)];
+    return '<li style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1.5px dashed var(--border)">' +
+      '<span class="num black" style="flex:none;width:1.6rem;text-align:right;color:var(--accent)">' + (i + 1) + "</span>" +
+      (hit && hit.art
+        ? '<img src="' + esc(hit.art) + '" alt="" loading="lazy" style="flex:none;width:40px;height:40px;border-radius:8px;border:2px solid var(--ink);object-fit:cover">'
+        : "") +
+      '<span style="flex:1;min-width:0;text-align:left"><span class="bold small">' + esc(name) + "</span>" +
+      songLinksHtml(name) + "</span></li>";
+  }).join("");
+  el.innerHTML = '<div class="celebrate-card" style="text-align:left;max-height:86dvh;overflow-y:auto">' +
+    modalXHtml("playlist-close") +
+    '<span class="bubble bubble-accent small">プレイリスト</span>' +
+    '<p class="black" style="margin:14px 0 0;font-size:1.05rem;line-height:1.5">' + esc(title) + "</p>" +
+    '<p class="xs dim" style="margin:6px 0 0;line-height:1.7">曲名リストをコピーして、SpotifyやApple Musicのプレイリスト作成に貼れるよ。各曲の丸ボタンから直接開くこともできるよ。</p>' +
+    '<ol style="list-style:none;margin:10px 0 0;padding:0">' + rows + "</ol>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">' +
+    '<button type="button" class="chip" data-act="playlist-copy" style="min-height:48px;flex:1">曲名リストをコピー</button>' +
+    '<button type="button" class="chip" data-act="playlist-download" style="min-height:48px;flex:1">テキストで保存</button>' +
+    "</div>" +
+    '<button type="button" class="chip" data-act="playlist-close" style="margin-top:10px;min-height:48px;width:100%">閉じる</button>' +
+    "</div>";
+  document.body.appendChild(el);
+  var card = el.querySelector(".celebrate-card");
+  if (card) card.scrollTop = 0;
+  var btn = el.querySelector("button");
+  if (btn) btn.focus({ preventScroll: true });
+}
+function closePlaylist() {
+  var el = document.getElementById("playlist");
+  if (el) el.remove();
+}
+function playlistText() {
+  if (!playlistData) return "";
+  return playlistData.title + "\n" + playlistData.songs.map(function (name, i) {
+    var hit = songLinks[normalizeSongName(name)];
+    return (i + 1) + ". こみっきゅおん！ - " + name + (hit && hit.apple ? "\n   " + hit.apple : "");
+  }).join("\n");
+}
+/* ---------- 曲を披露したライブ一覧 ---------- */
+function showSongLives(name) {
+  closeSongLives();
+  var events = allEvents();
+  if (songStatsScope === "attended") {
+    events = events.filter(function (e) {
+      var rec = getRec(e.id);
+      return rec.attended && effectiveParticipation(e, rec) !== "tokuten";
+    });
+  }
+  var lives = events.filter(function (e) {
+    var sl = setlistFor(e);
+    return sl && sl.songs.map(songTitleOf).indexOf(name) >= 0;
+  }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var hit = songLinks[normalizeSongName(name)];
+  var el = document.createElement("div");
+  el.id = "song-lives";
+  el.className = "celebrate-backdrop";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", name + "を披露したライブ");
+  el.setAttribute("data-act", "song-lives-backdrop");
+  el.innerHTML = '<div class="celebrate-card" style="text-align:left;max-height:86dvh;overflow-y:auto">' +
+    modalXHtml("song-lives-close") +
+    '<div style="display:flex;gap:12px;align-items:center">' +
+    (hit && hit.art
+      ? '<img src="' + esc(hit.art) + '" alt="" style="flex:none;width:56px;height:56px;border-radius:10px;border:2px solid var(--ink);object-fit:cover">'
+      : "") +
+    '<div style="min-width:0"><p class="black" style="margin:0;font-size:1.1rem;line-height:1.4">' + esc(name) + "</p>" +
+    '<p class="xs dim" style="margin:2px 0 0">' +
+    (songStatsScope === "attended" ? "参加した現場" : "全公演") + "で " + lives.length + "公演</p>" +
+    songLinksHtml(name) + "</div></div>" +
+    (lives.length
+      ? '<ol style="list-style:none;margin:14px 0 0;padding:0">' + lives.map(function (e) {
+          return '<li style="padding:8px 0;border-bottom:1.5px dashed var(--border)">' +
+            '<span class="xs bold" style="color:var(--accent)">' + fmtDate(e.date) + "</span>" +
+            '<span class="small bold" style="display:block;line-height:1.5">' + esc(e.title) + "</span>" +
+            (e.venue ? '<span class="xs dim">' + esc(e.venue) + "</span>" : "") + "</li>";
+        }).join("") + "</ol>"
+      : '<p class="small dim" style="margin:14px 0 0">披露したライブがまだないよ。</p>') +
+    '<button type="button" class="chip" data-act="song-lives-close" style="margin-top:16px;min-height:48px;width:100%">閉じる</button>' +
+    "</div>";
+  document.body.appendChild(el);
+  var card = el.querySelector(".celebrate-card");
+  if (card) card.scrollTop = 0;
+  var btn = el.querySelector("button");
+  if (btn) btn.focus({ preventScroll: true });
+}
+function closeSongLives() {
+  var el = document.getElementById("song-lives");
+  if (el) el.remove();
+}
 function setlistHtml(e) {
   var sl = setlistFor(e);
   if (!sl) return "";
-  var h = '<div class="setlist"><p class="small black" style="margin:0">セトリ</p><ol>' +
+  var h = '<div class="setlist"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+    '<p class="small black" style="margin:0">セトリ</p>' + playlistButtonHtml("event", e.id) + "</div><ol>" +
     sl.songs.map(function (song, i) {
       return '<li><span class="no">' + (i + 1) + "</span><span>" + esc(song) + "</span></li>";
     }).join("") + "</ol>";
@@ -1627,6 +1875,9 @@ function renderTabbar() {
 function render() {
   applyTheme();
   renderTabbar();
+  /* 予定を取り込むボタンはマイページだけに出す */
+  var refreshRow = document.getElementById("refresh-row");
+  if (refreshRow) refreshRow.style.display = tab === "result" ? "flex" : "none";
   var events = allEvents();
   var stats = computeStats(events);
   var view = document.getElementById("view");
@@ -2123,12 +2374,12 @@ function showCelebration() {
   el.setAttribute("aria-modal", "true");
   el.setAttribute("aria-label", "実績達成のお祝い");
   el.setAttribute("data-act", "celebrate-backdrop");
-  el.innerHTML = '<div class="celebrate-card">' + confetti +
+  el.innerHTML = '<div class="celebrate-card">' + modalXHtml("celebrate-close") + confetti +
     '<span class="bubble bubble-accent">実績達成だよ！</span>' + items +
     '<button type="button" class="btn-comic" data-act="celebrate-close" style="margin-top:20px;min-height:52px">やったー！</button></div>';
   document.body.appendChild(el);
   var closeBtn = el.querySelector('[data-act="celebrate-close"]');
-  if (closeBtn) closeBtn.focus();
+  if (closeBtn) closeBtn.focus({ preventScroll: true });
 }
 function closeCelebration(events) {
   var got = computeAchievements(events).filter(function (a) { return a.achieved; });
@@ -2156,7 +2407,7 @@ function showAchDetail(id) {
   el.setAttribute("aria-modal", "true");
   el.setAttribute("aria-label", "実績 " + a.def.name + " の詳細");
   el.setAttribute("data-act", "ach-detail-backdrop");
-  el.innerHTML = '<div class="celebrate-card">' +
+  el.innerHTML = '<div class="celebrate-card">' + modalXHtml("ach-detail-close") +
     '<span class="bubble bubble-accent small">' + esc(tierLabel) + "バッジ</span>" +
     '<p class="black" style="margin:16px 0 0;font-size:1.375rem;line-height:1.4">' +
     (a.achieved ? "🏅 " : "") + esc(a.def.name) + "</p>" +
@@ -2175,7 +2426,7 @@ function showAchDetail(id) {
     "</div>";
   document.body.appendChild(el);
   var firstBtn = el.querySelector("a, button");
-  if (firstBtn) firstBtn.focus();
+  if (firstBtn) firstBtn.focus({ preventScroll: true });
 }
 function closeAchDetail() {
   var el = document.getElementById("ach-detail");
@@ -2276,7 +2527,7 @@ function recordHtml(events, stats) {
 }
 
 /* ---------- 現場リストタブ ---------- */
-var evFilter = { query: "", month: 0, onlyAttended: false, onlyPlanned: false, kind: "all", desc: false, openId: null, chekiOpenId: null, showAdd: false };
+var evFilter = { query: "", month: 0, onlyAttended: false, onlyPlanned: false, kind: "all", desc: false, openId: null, chekiOpenId: null, showAdd: false, showFilter: false };
 var evView = "list"; /* list | calendar */
 var calMonth = null; /* 表示中の月 1-12（nullなら今月） */
 var calSelectedDate = null;
@@ -2363,8 +2614,24 @@ function eventsHtml(events) {
     '<button type="button" class="chip' + (evView === "calendar" ? " chip-on" : "") +
     '" data-act="ev-view" data-view="calendar" aria-pressed="' + (evView === "calendar") + '">▦ カレンダー</button></div>';
   if (evView === "calendar") return viewToggle + calendarHtml(events);
-  var h = viewToggle + '<div class="paper" style="padding:16px;margin-bottom:16px">' +
-    '<label class="lbl" for="event-search">公演名・会場で検索</label>' +
+  var activeFilters = [];
+  if (evFilter.query.trim()) activeFilters.push("「" + evFilter.query.trim() + "」");
+  if (evFilter.month) activeFilters.push(evFilter.month + "月");
+  if (evFilter.onlyAttended) activeFilters.push("参加した現場のみ");
+  if (evFilter.onlyPlanned) activeFilters.push("参加予定のみ");
+  if (evFilter.kind === "live") activeFilters.push("ライブ");
+  if (evFilter.kind === "tokuten") activeFilters.push("特典会のみ");
+  if (evFilter.desc) activeFilters.push("新しい順");
+  var h = viewToggle + '<div class="paper" style="padding:12px 16px;margin-bottom:16px">' +
+    '<button type="button" data-act="toggle-filter" aria-expanded="' + evFilter.showFilter +
+    '" style="display:flex;align-items:center;gap:8px;width:100%;min-height:44px;text-align:left;padding:0">' +
+    '<span class="small black">🔍 検索・絞り込み</span>' +
+    (activeFilters.length
+      ? '<span class="xs bold" style="color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(activeFilters.join("・")) + "</span>"
+      : "") +
+    '<span aria-hidden="true" style="margin-left:auto;font-weight:900">' + (evFilter.showFilter ? "▲" : "▼") + "</span></button>" +
+    (evFilter.showFilter
+      ? '<div style="margin-top:8px"><label class="lbl" for="event-search">公演名・会場で検索</label>' +
     '<input id="event-search" data-field="search" value="' + esc(evFilter.query) + '" placeholder="例：LEADING / Spotify O-EAST" style="min-height:48px">' +
     '<div class="flexwrap" style="margin-top:12px" role="group" aria-label="月で絞り込み">' +
     [0,1,2,3,4,5,6,7,8,9,10,11,12].map(function (m) {
@@ -2384,7 +2651,8 @@ function eventsHtml(events) {
     '<span class="num small dim" style="margin-left:auto" id="filter-count"></span></div>' +
     '<button type="button" class="chip" data-act="toggle-add" aria-expanded="' + evFilter.showAdd + '" style="margin-top:12px">' +
     (evFilter.showAdd ? "追加フォームを閉じる" : "＋ 公演を追加") + "</button>" +
-    (evFilter.showAdd ? addFormHtml() : "") +
+    (evFilter.showAdd ? addFormHtml() : "") + "</div>"
+      : "") +
     "</div>" +
     '<div id="event-list">' + eventListHtml(events) + "</div>";
   return h;
@@ -2624,6 +2892,137 @@ function ticketSelectHtml(e, rec) {
   }
   return h + "</div>";
 }
+/* ---------- 写メ・動画（この端末の中だけに保存。サーバー保存・JSONには入らない） ---------- */
+var mediaByEvent = {}; /* eventId -> [{id,type,name,url}] */
+var mediaLoaded = {};
+var mediaDeleteId = null;
+function mediaDb() {
+  return new Promise(function (resolve, reject) {
+    var req = indexedDB.open("genba-techo-media", 1);
+    req.onupgradeneeded = function () {
+      var db = req.result;
+      if (!db.objectStoreNames.contains("media")) {
+        var os = db.createObjectStore("media", { keyPath: "id" });
+        os.createIndex("eventId", "eventId", { unique: false });
+      }
+    };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error); };
+  });
+}
+function mediaTx(mode, fn) {
+  return mediaDb().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction("media", mode);
+      var out = fn(tx.objectStore("media"));
+      tx.oncomplete = function () { db.close(); resolve(out && out._value); };
+      tx.onerror = function () { db.close(); reject(tx.error); };
+    });
+  });
+}
+function loadMedia(eventId) {
+  if (mediaLoaded[eventId]) return;
+  mediaLoaded[eventId] = true;
+  mediaTx("readonly", function (os) {
+    var box = { _value: [] };
+    var req = os.index("eventId").openCursor(IDBKeyRange.only(eventId));
+    req.onsuccess = function () {
+      var cur = req.result;
+      if (cur) { box._value.push(cur.value); cur.continue(); }
+    };
+    return box;
+  }).then(function (rows) {
+    (mediaByEvent[eventId] || []).forEach(function (m) { URL.revokeObjectURL(m.url); });
+    mediaByEvent[eventId] = (rows || []).sort(function (a, b) { return a.createdAt - b.createdAt; })
+      .map(function (r) {
+        return { id: r.id, type: r.type, name: r.name, url: URL.createObjectURL(r.blob) };
+      });
+    refreshEventList();
+  }).catch(function () { /* 読めなくても記録表示は続ける */ });
+}
+function addMediaFiles(eventId, files) {
+  var list = Array.prototype.slice.call(files || []).filter(function (f) {
+    return /^image\//.test(f.type) || /^video\//.test(f.type);
+  });
+  if (!list.length) { setNotice("写メか動画を選んでね。"); return; }
+  mediaTx("readwrite", function (os) {
+    list.forEach(function (f, i) {
+      os.put({
+        id: eventId + "-" + Date.now() + "-" + i + "-" + Math.random().toString(36).slice(2, 8),
+        eventId: eventId, type: f.type, name: f.name || "", blob: f, createdAt: Date.now() + i
+      });
+    });
+  }).then(function () {
+    mediaLoaded[eventId] = false;
+    loadMedia(eventId);
+    setNotice("写メ・動画を追加したよ。この端末の中だけに保存されるよ。");
+  }).catch(function () {
+    setNotice("保存できなかったよ。端末の空き容量を確認してね。");
+  });
+}
+function deleteMedia(eventId, mediaId) {
+  mediaTx("readwrite", function (os) { os.delete(mediaId); }).then(function () {
+    mediaDeleteId = null;
+    mediaLoaded[eventId] = false;
+    loadMedia(eventId);
+  }).catch(function () { setNotice("削除できなかったよ。"); });
+}
+function clearAllMedia() {
+  mediaByEvent = {}; mediaLoaded = {};
+  return mediaTx("readwrite", function (os) { os.clear(); }).catch(function () {});
+}
+function mediaSectionHtml(e) {
+  loadMedia(e.id);
+  var items = mediaByEvent[e.id] || [];
+  var h = '<p class="small black" style="margin:16px 0 4px">写メ・動画</p>';
+  if (items.length) {
+    h += '<div class="media-grid">' + items.map(function (m) {
+      var isVideo = /^video\//.test(m.type);
+      return '<div style="position:relative">' +
+        '<button type="button" class="media-item" style="width:100%" data-act="media-view" data-id="' + esc(e.id) +
+        '" data-media="' + esc(m.id) + '" aria-label="' + (isVideo ? "動画" : "写メ") + 'を大きく見る">' +
+        (isVideo
+          ? '<video src="' + m.url + '" muted playsinline preload="metadata"></video><span class="media-badge">▶ 動画</span>'
+          : '<img src="' + m.url + '" alt="">') +
+        "</button>" +
+        (mediaDeleteId === m.id
+          ? '<button type="button" class="media-del" data-act="media-del-confirm" data-id="' + esc(e.id) +
+            '" data-media="' + esc(m.id) + '" aria-label="本当に削除する" style="background:var(--accent);color:var(--on-accent);width:auto;padding:0 10px;font-size:.72rem">消す</button>'
+          : '<button type="button" class="media-del" data-act="media-del" data-media="' + esc(m.id) +
+            '" aria-label="この写メ・動画を削除する">×</button>') +
+        "</div>";
+    }).join("") + "</div>";
+  }
+  h += '<button type="button" class="chip" data-act="media-add" data-id="' + esc(e.id) +
+    '" style="margin-top:10px;min-height:48px">📷 写メ・動画を追加</button>' +
+    '<p class="xs dim" style="margin:6px 0 0">写メ・動画はこの端末の中だけに保存されるよ（サーバー保存やJSONには入らないよ）。</p>';
+  return h;
+}
+function showMediaViewer(eventId, mediaId) {
+  var m = (mediaByEvent[eventId] || []).filter(function (x) { return x.id === mediaId; })[0];
+  if (!m) return;
+  closeMediaViewer();
+  var el = document.createElement("div");
+  el.id = "media-viewer";
+  el.className = "media-viewer";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", "写メ・動画の表示");
+  el.setAttribute("data-act", "media-viewer-backdrop");
+  el.innerHTML = (/^video\//.test(m.type)
+      ? '<video src="' + m.url + '" controls autoplay playsinline></video>'
+      : '<img src="' + m.url + '" alt="">') +
+    '<button type="button" class="chip" data-act="media-close" style="min-height:48px">閉じる</button>';
+  document.body.appendChild(el);
+  var card = el.querySelector(".celebrate-card");
+  if (card) card.scrollTop = 0;
+  var btn = el.querySelector("button");
+  if (btn) btn.focus({ preventScroll: true });
+}
+function closeMediaViewer() {
+  var el = document.getElementById("media-viewer");
+  if (el) el.remove();
+}
 function eventDetailHtml(e, rec) {
   var rows = [["会場", e.venue || "未定"]];
   if (e.kind !== "tokuten") rows.push(["開場 / 開演", [e.opening, e.startTime].filter(Boolean).join(" / ") || "未定"]);
@@ -2661,6 +3060,7 @@ function eventDetailHtml(e, rec) {
     '<div><label class="lbl" for="memo-' + esc(e.id) + '">メモ</label>' +
     '<textarea id="memo-' + esc(e.id) + '" data-field="memo" data-id="' + esc(e.id) + '" rows="2" placeholder="感想、整番、物販のことなど">' +
     esc(rec.memo) + "</textarea></div></div>";
+  h += mediaSectionHtml(e);
   if (e.manual) {
     h += '<div style="margin-top:16px;border-top:1.5px dashed var(--border);padding-top:12px">';
     if (confirmDeleteId !== e.id) {
@@ -2737,7 +3137,8 @@ function statsHtml(stats) {
     '<p class="num black" style="margin:8px 0 0;text-align:right">合計 ' + stats.chekiSum + " 枚</p>";
   }
   h += "</section>";
-  h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">披露した曲</span>' +
+  h += '<section class="paper pad"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">' +
+    '<span class="burst">披露した曲</span>' + playlistButtonHtml("stats") + "</div>" +
     '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px">' +
     '<button type="button" class="chip' + (songStatsScope === "attended" ? " chip-on" : "") +
     '" data-act="song-scope" data-scope="attended" aria-pressed="' + (songStatsScope === "attended") + '">参加した現場</button>' +
@@ -2756,10 +3157,16 @@ function statsHtml(stats) {
       '<ol class="song-rank" style="list-style:none;margin:0;padding:0">' +
       songStats.songs.map(function (song, i) {
         var pct = songStats.shows ? Math.round((song.shows / songStats.shows) * 100) : 0;
+        var hit = songLinks[normalizeSongName(song.name)];
         return '<li class="dashed-row small" style="display:flex;align-items:center;gap:10px;padding:8px 0">' +
           '<span class="num black" style="flex:none;width:1.6rem;text-align:right;color:var(--accent)">' + (i + 1) + "</span>" +
-          '<span style="flex:1;min-width:0"><span class="bold">' + esc(song.name) + "</span>" +
-          '<span class="xs dim" style="display:block">最後 ' + fmtDate(song.lastDate) + "</span></span>" +
+          (hit && hit.art
+            ? '<img src="' + esc(hit.art) + '" alt="" loading="lazy" style="flex:none;width:44px;height:44px;border-radius:8px;border:2px solid var(--ink);object-fit:cover">'
+            : "") +
+          '<span style="flex:1;min-width:0"><button type="button" class="bold" data-act="song-lives" data-song="' + esc(song.name) +
+          '" style="text-align:left;padding:2px 0;min-height:32px" aria-label="' + esc(song.name) + 'を披露したライブを見る">' + esc(song.name) + " ›</button>" +
+          '<span class="xs dim" style="display:block">最後 ' + fmtDate(song.lastDate) + "</span>" +
+          songLinksHtml(song.name) + "</span>" +
           '<span class="num bold" style="flex:none;width:76px;text-align:right">' + song.count + "回（" + pct + "%）</span></li>";
       }).join("") + "</ol>";
   }
@@ -3198,6 +3605,7 @@ function refreshEventList() {
   if (el && tab === "events" && evView === "list") el.innerHTML = eventListHtml(allEvents());
   else render();
 }
+document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { closeMediaViewer(); closePlaylist(); closeSongLives(); } });
 document.addEventListener("click", function (ev) {
   var btn = ev.target.closest ? ev.target.closest("[data-act]") : null;
   if (!btn) return;
@@ -3235,6 +3643,7 @@ document.addEventListener("click", function (ev) {
     suppressCelebrationOnce = true; /* 推しメン変更で過去分を一斉にお祝いしない */
     save(); render();
   }
+  else if (act === "toggle-filter") { evFilter.showFilter = !evFilter.showFilter; render(); }
   else if (act === "filter-month") { evFilter.month = Number(btn.getAttribute("data-month")); render(); }
   else if (act === "filter-attended") { evFilter.onlyAttended = !evFilter.onlyAttended; if (evFilter.onlyAttended) evFilter.onlyPlanned = false; render(); }
   else if (act === "filter-planned") { evFilter.onlyPlanned = !evFilter.onlyPlanned; if (evFilter.onlyPlanned) evFilter.onlyAttended = false; render(); }
@@ -3408,6 +3817,50 @@ document.addEventListener("click", function (ev) {
   }
   else if (act === "celebrate-close") closeCelebration(allEvents());
   else if (act === "celebrate-backdrop") { if (ev.target === btn) closeCelebration(allEvents()); }
+  else if (act === "song-lives") showSongLives(btn.getAttribute("data-song"));
+  else if (act === "song-lives-close") closeSongLives();
+  else if (act === "song-lives-backdrop") { if (ev.target === btn) closeSongLives(); }
+  else if (act === "playlist-open") {
+    if (btn.getAttribute("data-source") === "stats") {
+      var ss = computeStats(allEvents()).songStats[songStatsScope];
+      showPlaylist("披露した曲プレイリスト（" + (songStatsScope === "attended" ? "参加した現場" : "全公演") + "）",
+        ss.songs.map(function (x) { return x.name; }));
+    } else {
+      var ev = allEvents().filter(function (x) { return x.id === id; })[0];
+      var sl = ev && setlistFor(ev);
+      if (ev && sl) showPlaylist(fmtDate(ev.date) + " " + ev.title + " セトリ", sl.songs.map(songTitleOf).filter(Boolean));
+    }
+  }
+  else if (act === "playlist-copy") copyText(playlistText(), "曲名リストをコピーしたよ。");
+  else if (act === "playlist-download") {
+    var blob = new Blob([playlistText()], { type: "text/plain;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "playlist.txt";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  else if (act === "playlist-close") closePlaylist();
+  else if (act === "playlist-backdrop") { if (ev.target === btn) closePlaylist(); }
+  else if (act === "media-add") {
+    var input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*,video/*";
+    input.multiple = true;
+    input.style.display = "none";
+    input.addEventListener("change", function () {
+      addMediaFiles(id, input.files);
+      input.remove();
+    });
+    document.body.appendChild(input);
+    input.click();
+  }
+  else if (act === "media-view") showMediaViewer(id, btn.getAttribute("data-media"));
+  else if (act === "media-del") { mediaDeleteId = btn.getAttribute("data-media"); refreshEventList(); }
+  else if (act === "media-del-confirm") deleteMedia(id, btn.getAttribute("data-media"));
+  else if (act === "media-close") closeMediaViewer();
+  else if (act === "media-viewer-backdrop") { if (ev.target === btn) closeMediaViewer(); }
   else if (act === "ach-detail") showAchDetail(id);
   else if (act === "ach-detail-close") closeAchDetail();
   else if (act === "ach-detail-backdrop") { if (ev.target === btn) closeAchDetail(); }
@@ -3488,7 +3941,7 @@ document.addEventListener("click", function (ev) {
   else if (act === "ask-reset") { confirmReset = true; render(); }
   else if (act === "cancel-reset") { confirmReset = false; render(); }
   else if (act === "do-reset") {
-    store = emptyStore(); confirmReset = false;
+    store = emptyStore(); confirmReset = false; clearAllMedia();
     try { localStorage.setItem(ACH_SEEN_KEY, "[]"); } catch (e) { /* 無視 */ }
     save();
     setNotice("記録をリセットしたよ。"); render();
@@ -3635,6 +4088,7 @@ document.getElementById("head-dots").innerHTML = dotsHtml(14);
 render();
 loadEvents();
 loadSetlists();
+loadSongLinks();
 initSync();
 /* ホーム画面追加（PWA）用のService Worker。公開版ドメインと同一オリジンの時だけ登録でき、
    違う環境（このプレビュー等）では失敗するので静かに無視する。記録の保存先は変えない。 */

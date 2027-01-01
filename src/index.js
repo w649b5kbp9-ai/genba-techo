@@ -10,7 +10,7 @@ export default {
     // 公演予定データのプロキシ。配信元にCORSが無いため同一オリジンで中継し、
     // クライアントはテキストとして受け取ってJSON部分だけを解析する
     // （外部スクリプトを同一オリジンで実行しない）。
-    if (url.pathname === "/api/events") {
+    if (url.pathname === "/api/events" || url.pathname === "/api/songs") {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response(JSON.stringify({ error: "method_not_allowed" }), {
           status: 405,
@@ -18,7 +18,7 @@ export default {
         });
       }
       try {
-        const upstream = await fetch("https://dol-navi.com/events-data.js", {
+        const upstream = await fetch("https://dol-navi.com/" + (url.pathname === "/api/songs" ? "songs-data.js" : "events-data.js"), {
           cf: { cacheTtl: 300, cacheEverything: true },
         });
         if (!upstream.ok) throw new Error("upstream " + upstream.status);
