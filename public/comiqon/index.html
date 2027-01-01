@@ -2493,6 +2493,8 @@ function onboardModalHtml() {
 }
 function recordHtml(events, stats) {
   var h = '<div class="stack record-view">';
+  /* 推しメン未選択の人だけ、推しメン欄を一番上に出す */
+  if (store.profile.oshi.length === 0) h += oshiPanelHtml();
   h += homeGuideCardHtml();
   var next = stats.nextEvent;
   if (next) {
@@ -2570,7 +2572,7 @@ function recordHtml(events, stats) {
   h += '<p class="xs dim" style="margin:12px 0 0;line-height:1.7">公演予定は自動で取り込んでるよ（特典会のみ・チェキ会のみの現場も含むよ）。新しい公演が発表されると分母が増えるから、参加率は登録済み公演に対する割合だよ。記録はこの端末に保存されて、サーバー保存を始めると自動でサーバーにも保存されるよ（マイページのバックアップ欄だよ）。</p>' +
     "</section>";
 
-  h += oshiPanelHtml();
+  if (store.profile.oshi.length > 0) h += oshiPanelHtml();
   h += achievementsHtml(events);
 
   h += "</div>";

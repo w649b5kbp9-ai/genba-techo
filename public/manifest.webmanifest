@@ -1,0 +1,15 @@
+{
+  "name": "現場手帳2027",
+  "short_name": "現場手帳2027",
+  "description": "推しの現場を記録する非公式ファンメイド手帳。参戦チェック・メンバー別チェキ・実績・月間リザルト。",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fdf6e3",
+  "theme_color": "#fdf6e3",
+  "icons": [
+    {"src": "/comiqon/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/comiqon/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
