@@ -68,10 +68,6 @@
   }
   .card:active { transform: translate(3px,3px); box-shadow: 2px 2px 0 rgba(38,32,25,.9); }
   .card-top { display: flex; align-items: center; gap: .9rem; }
-  .card-icon {
-    width: 64px; height: 64px; flex: none; border-radius: 16px;
-    border: 2.5px solid var(--ink); background: var(--accent-soft); object-fit: cover;
-  }
   .card-name { font-size: 1.45rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
   .dots { display: flex; gap: 5px; margin-top: 7px; }
   .dots i { width: 13px; height: 13px; border-radius: 999px; border: 2px solid var(--ink); }
@@ -104,7 +100,7 @@
   <div class="groups" id="groups"></div>
 
   <footer>
-    非公式ファンメイドの手帳です。記録はこの端末のブラウザに保存されます。<br />
+    非公式ファンメイドの手帳です。記録は端末に保存され、サーバー保存を始めると復旧コードで取り戻せます。<br />
     公演予定は <a href="https://dol-navi.com">ドルなび！</a> から取り込んでいます。
   </footer>
 </main>
@@ -115,7 +111,6 @@
     {
       name: "こみっきゅおん！",
       path: "comiqon",
-      icon: "/comiqon/icon-192.png",
       desc: "こみっきゅおん！の2027年の現場手帳。セトリも自動で入るよ。",
       colors: ["#e34850", "#e9c943", "#4288df", "#69b978", "#a17bd8", "#f48fb1"],
       chips: ["参戦スタンプ", "チェキ記録", "セトリ自動反映"]
@@ -132,7 +127,6 @@
     const chips = g.chips.map(c => '<span class="chip">' + c + "</span>").join("");
     a.innerHTML =
       '<div class="card-top">' +
-        '<img class="card-icon" src="' + g.icon + '" alt="" width="64" height="64" />' +
         '<div><div class="card-name">' + g.name + '</div><div class="dots">' + dots + "</div></div>" +
       "</div>" +
       '<p class="card-desc">' + g.desc + "</p>" +

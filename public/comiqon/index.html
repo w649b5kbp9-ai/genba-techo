@@ -496,7 +496,7 @@ function normalizeOshi(list) {
   return [];
 }
 
-/* ---------- 保存（このブラウザ内だけ） ---------- */
+/* ---------- 保存（端末内＋サーバー保存） ---------- */
 function emptyStore() {
   return { profile: { name: "", oshi: [] }, records: {}, manualEvents: [], onboardDismissed: false };
 }
@@ -519,7 +519,262 @@ try {
 function save() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
   catch (e) { setNotice("記録を保存できなかったよ。ブラウザの設定を確認してね。"); }
+  scheduleSync();
 }
+/* ---------- サーバー保存（復旧コード方式） ----------
+   アカウント登録なし。復旧コードが鍵で、サーバーにはハッシュだけが残る。
+   コードを失くすと復旧できないので、マイページのバックアップ欄で案内する。 */
+var SYNC_KEY = "comiqon-genba-2027-sync-v1";
+var syncInfo = null; /* {code, version, updatedAt, dirty} */
+try {
+  var syncRaw = localStorage.getItem(SYNC_KEY);
+  if (syncRaw) {
+    var syncParsed = JSON.parse(syncRaw);
+    if (syncParsed && syncParsed.code) syncInfo = syncParsed;
+  }
+} catch (e) { /* 読めなければ未連携として扱う */ }
+var syncStatus = syncInfo ? "idle" : "none"; /* none|idle|syncing|synced|error|conflict */
+var syncConflict = null; /* {data, version, updatedAt} 別端末が先に保存した時のサーバー側 */
+var pendingRestore = null; /* {code, data, version, updatedAt} 置き換え確認待ち */
+var showSyncCode = false;
+var confirmSyncAction = null; /* disconnect|delete */
+var syncTimer = null;
+var suppressSync = false;
+
+function saveSyncInfo() {
+  try {
+    if (syncInfo) localStorage.setItem(SYNC_KEY, JSON.stringify(syncInfo));
+    else localStorage.removeItem(SYNC_KEY);
+  } catch (e) { /* 保存できなくても記録自体は端末に残る */ }
+}
+function bookData() {
+  return { profile: store.profile, records: store.records,
+    manualEvents: store.manualEvents, onboardDismissed: store.onboardDismissed };
+}
+function applyBookData(data) {
+  store.profile = {
+    name: String((data.profile || {}).name || ""),
+    oshi: normalizeOshi((data.profile || {}).oshi)
+  };
+  store.records = (data.records && typeof data.records === "object" && !Array.isArray(data.records)) ? data.records : {};
+  store.manualEvents = Array.isArray(data.manualEvents)
+    ? data.manualEvents.filter(function (e) { return e && e.id && e.date && e.title; }) : [];
+  store.onboardDismissed = !!data.onboardDismissed;
+  suppressSync = true; save(); suppressSync = false;
+}
+function bookApi(path, method, code, body) {
+  var headers = { "content-type": "application/json" };
+  if (code) headers.authorization = "Bearer " + code;
+  return fetch("/api/book/comiqon" + path, {
+    method: method, headers: headers,
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function (res) {
+    return res.json().catch(function () { return {}; }).then(function (data) {
+      return { status: res.status, data: data };
+    });
+  });
+}
+function scheduleSync() {
+  if (!syncInfo || suppressSync) return;
+  syncInfo.dirty = true; saveSyncInfo();
+  if (syncStatus === "conflict") return; /* 競合中は勝手に上書きしない */
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 1200);
+}
+function syncNow() {
+  if (!syncInfo || syncStatus === "syncing") return;
+  syncStatus = "syncing"; renderSyncSection();
+  var sentVersion = syncInfo.version;
+  bookApi("", "PUT", syncInfo.code, { data: bookData(), baseVersion: sentVersion })
+    .then(function (r) {
+      if (r.status === 200) {
+        syncInfo.version = r.data.version;
+        syncInfo.updatedAt = r.data.updatedAt;
+        syncInfo.dirty = false; saveSyncInfo();
+        syncStatus = "synced";
+      } else if (r.status === 409) {
+        syncConflict = { data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt };
+        syncStatus = "conflict";
+        setNotice("別の端末で記録が更新されてるよ。マイページのバックアップ欄で選んでね。");
+      } else if (r.status === 404) {
+        syncStatus = "error";
+        setNotice("サーバーにこの復旧コードの記録が見つからなかったよ。");
+      } else {
+        syncStatus = "error";
+      }
+      renderSyncSection();
+    })
+    .catch(function () { syncStatus = "error"; renderSyncSection(); });
+}
+function initSync() {
+  if (!syncInfo) return;
+  bookApi("", "GET", syncInfo.code).then(function (r) {
+    if (r.status === 200) {
+      if (r.data.version > syncInfo.version) {
+        if (syncInfo.dirty) {
+          syncConflict = { data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt };
+          syncStatus = "conflict";
+          setNotice("別の端末で記録が更新されてるよ。マイページのバックアップ欄で選んでね。");
+        } else {
+          applyBookData(r.data.data);
+          syncInfo.version = r.data.version;
+          syncInfo.updatedAt = r.data.updatedAt;
+          saveSyncInfo();
+          syncStatus = "synced";
+          render();
+          return;
+        }
+      } else if (syncInfo.dirty) {
+        syncNow(); return;
+      } else {
+        syncStatus = "synced";
+      }
+    } else if (r.status === 404) {
+      syncStatus = "error";
+    }
+    renderSyncSection();
+  }).catch(function () { syncStatus = "error"; renderSyncSection(); });
+}
+function createSync() {
+  if (syncStatus === "syncing") return;
+  syncStatus = "syncing"; renderSyncSection();
+  bookApi("/create", "POST", null, { data: bookData() }).then(function (r) {
+    if (r.status === 200 && r.data.code) {
+      syncInfo = { code: r.data.code, version: r.data.version, updatedAt: r.data.updatedAt, dirty: false };
+      saveSyncInfo();
+      syncStatus = "synced";
+      showSyncCode = true;
+      setNotice("サーバー保存を始めたよ。復旧コードを大事にメモしてね。");
+      render();
+    } else {
+      syncStatus = syncInfo ? "error" : "none";
+      setNotice(r.status === 429 ? "少し待ってからもう一度試してね。" : "サーバー保存を始められなかったよ。通信を確認してね。");
+      renderSyncSection();
+    }
+  }).catch(function () {
+    syncStatus = syncInfo ? "error" : "none";
+    setNotice("サーバー保存を始められなかったよ。通信を確認してね。");
+    renderSyncSection();
+  });
+}
+function restoreSync(code) {
+  var normalized = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (normalized.length !== 16) { setNotice("復旧コードは16文字だよ。入力を確認してね。"); return; }
+  syncStatus = "syncing"; renderSyncSection();
+  bookApi("", "GET", normalized).then(function (r) {
+    if (r.status !== 200) {
+      syncStatus = syncInfo ? "error" : "none";
+      setNotice(r.status === 429 ? "少し待ってからもう一度試してね。" : "その復旧コードの記録は見つからなかったよ。");
+      renderSyncSection();
+      return;
+    }
+    var hasLocal = Object.keys(store.records).length > 0 || store.manualEvents.length > 0;
+    if (hasLocal) {
+      pendingRestore = { code: normalized, data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt };
+      syncStatus = syncInfo ? "idle" : "none";
+      render();
+    } else {
+      finishRestore({ code: normalized, data: r.data.data, version: r.data.version, updatedAt: r.data.updatedAt });
+    }
+  }).catch(function () {
+    syncStatus = syncInfo ? "error" : "none";
+    setNotice("通信できなかったよ。もう一度試してね。");
+    renderSyncSection();
+  });
+}
+function finishRestore(p) {
+  applyBookData(p.data);
+  syncInfo = { code: p.code, version: p.version, updatedAt: p.updatedAt, dirty: false };
+  saveSyncInfo();
+  pendingRestore = null;
+  syncConflict = null;
+  syncStatus = "synced";
+  setNotice("サーバーから記録を復旧したよ。");
+  render();
+}
+function fmtSyncTime(ts) {
+  if (!ts) return "";
+  var d = new Date(ts);
+  return (d.getMonth() + 1) + "/" + d.getDate() + " " +
+    String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+/* バックアップ欄の中のサーバー保存案内。状態が変わったらここだけ描き直す */
+function syncSectionHtml() {
+  var h = '<div id="sync-section" style="border:1.5px dashed var(--border);border-radius:12px;padding:12px;margin-bottom:16px">' +
+    '<p class="small black" style="margin:0">☁️ サーバー保存（復旧コード）</p>';
+  if (!syncInfo) {
+    h += '<p class="small" style="margin:8px 0 0;line-height:1.7">' +
+      "サーバー保存を始めると、記録が自動でサーバーにも保存されるよ。" +
+      "機種変更しても、復旧コードを入れるだけで記録を取り戻せるよ。" +
+      "アカウント登録はなしで、メールや名前も預からないよ。</p>" +
+      '<button type="button" class="btn-comic" data-act="sync-create" style="margin-top:12px;min-height:52px"' +
+      (syncStatus === "syncing" ? " disabled" : "") + ">" +
+      (syncStatus === "syncing" ? "始めてるよ…" : "サーバー保存を始める") + "</button>" +
+      '<p class="xs dim" style="margin:8px 0 0;line-height:1.7">始めたら復旧コードが表示されるよ。コードを失くすと取り戻せないから、メモやスクショで大事に保管してね。他の人に教えると記録を見られてしまうよ。</p>';
+  } else {
+    var statusText = syncStatus === "syncing" ? "保存中だよ…"
+      : syncStatus === "conflict" ? "別の端末の記録と競合してるよ"
+      : syncStatus === "error" ? "サーバーに保存できてないよ（記録はこの端末に残ってるよ）"
+      : "サーバーに保存済みだよ" + (syncInfo.updatedAt ? "（最終 " + fmtSyncTime(syncInfo.updatedAt) + "）" : "");
+    h += '<p class="small bold" style="margin:8px 0 0">' + esc(statusText) + "</p>" +
+      '<p class="small" style="margin:8px 0 0">復旧コード：<b class="num">' +
+      esc(showSyncCode ? syncInfo.code : "••••-••••-••••-••••") + "</b></p>" +
+      '<div class="flexwrap" style="gap:6px;margin-top:8px">' +
+      '<button type="button" class="chip" data-act="sync-toggle-code">' + (showSyncCode ? "コードを隠す" : "コードを表示") + "</button>" +
+      '<button type="button" class="chip" data-act="sync-copy-code">コードをコピー</button>' +
+      (syncStatus === "error" ? '<button type="button" class="chip" data-act="sync-retry">もう一度保存する</button>' : "") +
+      "</div>" +
+      '<p class="xs dim" style="margin:8px 0 0;line-height:1.7">機種変更したら、新しい端末で下の欄にこのコードを入れると記録が戻るよ。コードを失くすと取り戻せないから大事に保管してね。</p>';
+    if (syncStatus === "conflict" && syncConflict) {
+      h += '<div style="border:2px solid var(--ink);border-radius:12px;background:var(--accent-soft);padding:12px;margin-top:12px">' +
+        '<p class="small bold" style="margin:0;line-height:1.7">別の端末で ' + fmtSyncTime(syncConflict.updatedAt) +
+        " に記録が更新されてるよ。どっちを使う？</p>" +
+        '<div class="grid2 grid2e" style="margin-top:10px">' +
+        '<button type="button" class="chip" data-act="sync-use-server" style="min-height:48px">サーバーの記録を使う</button>' +
+        '<button type="button" class="chip" data-act="sync-use-local" style="min-height:48px">この端末の記録で上書き</button>' +
+        "</div></div>";
+    }
+  }
+  if (pendingRestore) {
+    h += '<div style="border:2px solid var(--ink);border-radius:12px;background:var(--accent-soft);padding:12px;margin-top:12px">' +
+      '<p class="small bold" style="margin:0;line-height:1.7">サーバーの記録（最終 ' + fmtSyncTime(pendingRestore.updatedAt) +
+      "）で、この端末の今の記録を置き換えるよ。いい？</p>" +
+      '<div class="grid2 grid2e" style="margin-top:10px">' +
+      '<button type="button" class="chip" data-act="sync-restore-confirm" style="min-height:48px">置き換えて復旧する</button>' +
+      '<button type="button" class="chip" data-act="sync-restore-cancel" style="min-height:48px">やめる</button>' +
+      "</div></div>";
+  } else {
+    h += '<label class="lbl" for="sync-restore-code" style="margin-top:14px">' +
+      (syncInfo ? "別の復旧コードの記録に切り替える" : "復旧コードで記録を取り戻す") + "</label>" +
+      '<div style="display:flex;gap:6px">' +
+      '<input id="sync-restore-code" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" ' +
+      'style="flex:1;min-height:48px;text-transform:uppercase">' +
+      '<button type="button" class="chip" data-act="sync-restore" style="min-height:48px;flex:none">復旧する</button></div>';
+  }
+  if (syncInfo) {
+    if (confirmSyncAction === "disconnect") {
+      h += '<p class="small bold" style="margin:14px 0 0;line-height:1.7">この端末とサーバーの連携を外すよ。サーバーの記録は残るから、コードがあればまた戻せるよ。</p>' +
+        '<div class="flexwrap" style="gap:6px;margin-top:8px">' +
+        '<button type="button" class="chip" data-act="sync-disconnect-confirm">連携を外す</button>' +
+        '<button type="button" class="chip" data-act="sync-action-cancel">やめる</button></div>';
+    } else if (confirmSyncAction === "delete") {
+      h += '<p class="small bold" style="margin:14px 0 0;line-height:1.7">サーバーの記録を消すよ。この復旧コードではもう戻せなくなるよ。</p>' +
+        '<div class="flexwrap" style="gap:6px;margin-top:8px">' +
+        '<button type="button" class="chip" data-act="sync-delete-confirm">サーバーの記録を消す</button>' +
+        '<button type="button" class="chip" data-act="sync-action-cancel">やめる</button></div>';
+    } else {
+      h += '<div class="flexwrap" style="gap:6px;margin-top:14px">' +
+        '<button type="button" class="chip" data-act="sync-disconnect">この端末の連携を外す</button>' +
+        '<button type="button" class="chip" data-act="sync-delete">サーバーの記録を消す</button></div>';
+    }
+  }
+  return h + "</div>";
+}
+function renderSyncSection() {
+  var el = document.getElementById("sync-section");
+  if (el) el.outerHTML = syncSectionHtml();
+}
+
 /* 参加形態: both=LIVE＋特典会（既存記録の既定）/ live=LIVEのみ / tokuten=特典会のみ */
 function normalizeParticipation(v) {
   return (v === "live" || v === "tokuten") ? v : "both";
@@ -1441,7 +1696,7 @@ function recordHtml(events, stats) {
           esc(m.name) + ' <b class="num">' + m.count + "枚</b></span>";
       }).join("") + "</div>";
   }
-  h += '<p class="xs dim" style="margin:12px 0 0;line-height:1.7">公演予定は自動で取り込んでるよ（特典会のみ・チェキ会のみの現場も含むよ）。新しい公演が発表されると分母が増えるから、参加率は登録済み公演に対する割合だよ。記録はこのブラウザの中にだけ保存されるよ。</p>' +
+  h += '<p class="xs dim" style="margin:12px 0 0;line-height:1.7">公演予定は自動で取り込んでるよ（特典会のみ・チェキ会のみの現場も含むよ）。新しい公演が発表されると分母が増えるから、参加率は登録済み公演に対する割合だよ。記録はこの端末に保存されて、サーバー保存を始めると自動でサーバーにも保存されるよ（マイページのバックアップ欄だよ）。</p>' +
     "</section>";
 
   h += achievementsHtml(events);
@@ -2057,7 +2312,8 @@ function resultHtml(events, stats) {
 
     /* バックアップ */
     '<section class="paper pad"><span class="burst" style="margin-bottom:12px">記録のバックアップ・復元</span>' +
-    '<p class="small bold" style="margin:0 0 12px;line-height:1.7">記録はこのブラウザの中にだけ保存されてるよ。機種変更やブラウザのデータ削除で消えることがあるので、時々書き出して保存してね。</p>' +
+    syncSectionHtml() +
+    '<p class="small bold" style="margin:0 0 12px;line-height:1.7">JSONの書き出しでも記録を保存できるよ。サーバー保存と合わせて、二重に守ると安心だね。</p>' +
     '<div class="grid2 grid2e">' +
     '<button type="button" class="chip" data-act="export-download" style="min-height:48px">JSONを書き出す（保存）</button>' +
     '<button type="button" class="chip" data-act="export-copy" style="min-height:48px">JSONをコピーする</button>' +
@@ -2393,6 +2649,57 @@ document.addEventListener("click", function (ev) {
     confirmDeleteId = null; evFilter.openId = null;
     save(); setNotice("公演を削除したよ。"); render();
   }
+  else if (act === "sync-create") createSync();
+  else if (act === "sync-restore") {
+    var codeInput = document.getElementById("sync-restore-code");
+    restoreSync(codeInput ? codeInput.value : "");
+  }
+  else if (act === "sync-restore-confirm") { if (pendingRestore) finishRestore(pendingRestore); }
+  else if (act === "sync-restore-cancel") { pendingRestore = null; render(); }
+  else if (act === "sync-toggle-code") { showSyncCode = !showSyncCode; renderSyncSection(); }
+  else if (act === "sync-copy-code") { if (syncInfo) copyText(syncInfo.code, "復旧コードをコピーしたよ。大事に保管してね。"); }
+  else if (act === "sync-retry") { syncStatus = "idle"; syncNow(); }
+  else if (act === "sync-use-server") {
+    if (syncConflict) {
+      applyBookData(syncConflict.data);
+      syncInfo.version = syncConflict.version;
+      syncInfo.updatedAt = syncConflict.updatedAt;
+      syncInfo.dirty = false; saveSyncInfo();
+      syncConflict = null; syncStatus = "synced";
+      setNotice("サーバーの記録に合わせたよ。");
+      render();
+    }
+  }
+  else if (act === "sync-use-local") {
+    if (syncConflict) {
+      syncInfo.version = syncConflict.version;
+      syncConflict = null; syncStatus = "idle";
+      syncNow();
+    }
+  }
+  else if (act === "sync-disconnect") { confirmSyncAction = "disconnect"; renderSyncSection(); }
+  else if (act === "sync-delete") { confirmSyncAction = "delete"; renderSyncSection(); }
+  else if (act === "sync-action-cancel") { confirmSyncAction = null; renderSyncSection(); }
+  else if (act === "sync-disconnect-confirm") {
+    syncInfo = null; saveSyncInfo();
+    confirmSyncAction = null; syncConflict = null; syncStatus = "none"; showSyncCode = false;
+    setNotice("この端末の連携を外したよ。サーバーの記録は残ってるよ。");
+    render();
+  }
+  else if (act === "sync-delete-confirm") {
+    var codeToDelete = syncInfo && syncInfo.code;
+    confirmSyncAction = null;
+    if (codeToDelete) {
+      bookApi("", "DELETE", codeToDelete).then(function (r) {
+        if (r.status === 200 || r.status === 404) {
+          syncInfo = null; saveSyncInfo();
+          syncConflict = null; syncStatus = "none"; showSyncCode = false;
+          setNotice("サーバーの記録を消したよ。");
+        } else setNotice("消せなかったよ。通信を確認してね。");
+        render();
+      }).catch(function () { setNotice("消せなかったよ。通信を確認してね。"); render(); });
+    }
+  }
   else if (act === "result-period") { resultPeriod = Number(btn.getAttribute("data-month")); render(); }
   else if (act === "share-image") shareImage();
   else if (act === "copy-post") copyText(postTextOf(allEvents(), computeStats(allEvents())), "投稿文をコピーしたよ。");
@@ -2491,6 +2798,7 @@ document.getElementById("head-dots").innerHTML = dotsHtml(14);
 render();
 loadEvents();
 loadSetlists();
+initSync();
 /* ホーム画面追加（PWA）用のService Worker。公開版ドメインと同一オリジンの時だけ登録でき、
    違う環境（このプレビュー等）では失敗するので静かに無視する。記録の保存先は変えない。 */
 if ("serviceWorker" in navigator) {
