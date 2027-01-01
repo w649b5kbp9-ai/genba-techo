@@ -237,9 +237,71 @@
     display: flex; flex-direction: column; align-items: center; text-align: center;
     min-height: 224px;
   }
-  a.ach-card { text-decoration: none; color: inherit; -webkit-tap-highlight-color: transparent; }
-  a.ach-card:active { transform: scale(.98); }
+  button.ach-card {
+    font: inherit; color: inherit; cursor: pointer; width: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button.ach-card:active { transform: scale(.98); }
   .ach-share { font-size: .72rem; font-weight: 800; color: var(--badge-deep); }
+  /* 今日／つぎの現場ヒーロー */
+  .hero-card { border: 3px solid var(--ink); box-shadow: 6px 6px 0 var(--frame-shadow); }
+  .hero-count { font-size: 2.6rem; line-height: 1; color: var(--accent); }
+  .hero-stamp-btn { width: auto; min-width: 108px; min-height: 52px; }
+  .hero-stamp-btn .stamp { padding: 8px 16px; font-size: 1.05rem; white-space: nowrap; }
+  .hero-stamp-btn .attend-off {
+    width: auto; height: 48px; padding: 0 20px; border-radius: 999px;
+    font-size: .92rem; white-space: nowrap;
+  }
+  /* スタンプカレンダー */
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal-wd { text-align: center; font-size: .72rem; font-weight: 800; color: var(--dim); padding: 4px 0; }
+  .cal-day {
+    position: relative; aspect-ratio: 1; border: 1.5px solid var(--border); border-radius: 12px;
+    background: var(--paper); color: inherit; font: inherit; cursor: pointer; padding: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cal-day .cal-num { font-size: .82rem; font-weight: 800; line-height: 1; }
+  .cal-day.is-today { border: 2.5px solid var(--accent); }
+  .cal-day.is-selected { background: var(--accent-soft); border-color: var(--accent); }
+  .cal-day.is-empty { border: none; background: none; cursor: default; }
+  .cal-stamp {
+    width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    font-size: .62rem; font-weight: 900; line-height: 1;
+    background: var(--accent); color: var(--on-accent); border: 2px solid var(--ink);
+    transform: rotate(-6deg);
+  }
+  .cal-planned {
+    width: 22px; height: 22px; border-radius: 999px; display: flex; align-items: center; justify-content: center;
+    font-size: .62rem; font-weight: 900; line-height: 1;
+    background: var(--accent-soft); color: var(--accent); border: 2px dashed var(--accent);
+  }
+  .cal-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--dim); opacity: .55; }
+  .cal-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: .75rem; font-weight: 700; color: var(--dim); }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .cal-legend .cal-stamp, .cal-legend .cal-planned { width: 18px; height: 18px; font-size: .55rem; }
+  /* 実績達成のお祝い */
+  .celebrate-backdrop {
+    position: fixed; inset: 0; z-index: 10000; background: rgba(38,32,25,.55);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .celebrate-card {
+    position: relative; overflow: hidden; max-width: 420px; width: 100%;
+    background: var(--paper); border: 3px solid var(--ink); border-radius: 20px;
+    box-shadow: 6px 6px 0 var(--frame-shadow); padding: 28px 22px 22px; text-align: center;
+    animation: celebrate-pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes celebrate-pop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .confetti { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; opacity: 0;
+    animation: confetti-fall 1.6s ease-in forwards; }
+  @keyframes confetti-fall {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    100% { transform: translateY(340px) rotate(540deg); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .celebrate-card, .confetti { animation: none; }
+    .confetti { display: none; }
+  }
   .ach-bronze { --badge-deep: #86562f; --badge-mid: #bd8660; --badge-pale: #e6cdb2; --badge-tint: #faf2e8; }
   .ach-silver { --badge-deep: #5f6b7d; --badge-mid: #a3aec0; --badge-pale: #d6dde7; --badge-tint: #f2f5f8; }
   .ach-gold   { --badge-deep: #8f6d14; --badge-mid: #c6a44a; --badge-pale: #e9d9a4; --badge-tint: #fbf6e0; }
@@ -430,10 +492,21 @@
     70% { transform: rotate(-3deg) scale(1); opacity: 1; }
     100% { transform: rotate(-3deg) translateY(-10px) scale(1); opacity: 0; }
   }
+  /* チェキ＋の吹き出し（メンバーの薄い色＋しっぽ付き） */
   .pop-word {
-    position: absolute; z-index: 5; pointer-events: none; font-weight: 900; color: var(--accent);
-    text-shadow: 2px 2px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
-    animation: popWord .8s ease-out forwards; white-space: nowrap;
+    position: absolute; z-index: 5; pointer-events: none; white-space: nowrap;
+    font-weight: 900; font-size: .92rem; line-height: 1.2;
+    background: var(--pop-bg, var(--accent-soft)); color: var(--pop-ink, var(--accent));
+    border: 2.5px solid var(--ink); border-radius: 999px; padding: 5px 14px;
+    box-shadow: 3px 3px 0 var(--frame-shadow);
+    transform-origin: 80% 100%;
+    animation: popWord 1s ease-out forwards;
+  }
+  .pop-word::after {
+    content: ""; position: absolute; right: 22px; bottom: -9px; width: 12px; height: 12px;
+    background: var(--pop-bg, var(--accent-soft));
+    border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
+    transform: rotate(45deg) skew(12deg, 12deg); border-bottom-right-radius: 3px;
   }
   @media (prefers-reduced-motion: reduce) {
     .stamp-in, .pop-word { animation: none; }
@@ -1272,6 +1345,7 @@ function render() {
   else if (tab === "events") view.innerHTML = eventsHtml(events);
   else if (tab === "stats") view.innerHTML = statsHtml(stats);
   else view.innerHTML = resultHtml(events, stats);
+  checkAchievementCelebration(events);
 }
 
 /* ---------- 記録タブ ---------- */
@@ -1557,6 +1631,12 @@ var ACH_MEMORY_STYLE = {
   "all-members-cheki": { glyph: "全", color: "#8a5a9e", tint: "#f6f0f9", pale: "#dbc9e4" },
   "cheki-10-one-event": { glyph: "10", color: "#a85d3f", tint: "#f9f1ec", pale: "#e4cbbd" }
 };
+/* 実績ポストの文面（バッジとお祝いカードで共通） */
+function achShareText(a) {
+  return "🏅実績達成！🎉\n\nこみっきゅおん！現場手帳で「" + a.def.name + "」を達成したよ✨\n\n" +
+    (a.date ? "（" + achDateText(a.date) + " 達成）\n" : "") +
+    "#こみっきゅおん #現場手帳";
+}
 function achCardHtml(a) {
   var def = a.def;
   var isMemory = def.tier === "memory";
@@ -1583,15 +1663,10 @@ function achCardHtml(a) {
       def.threshold + "</span>" +
       '<span class="ach-medal-unit">' + esc(def.unit) + "</span></span></span></span>";
   }
-  /* 達成したバッジは押すとXで自慢できる */
-  var shareText = "🏅実績達成！\nこみっきゅおん！現場手帳で「" + def.name + "」を達成したよ✨" +
-    (a.date ? "\n（" + achDateText(a.date) + " 達成）" : "") +
-    "\n#こみっきゅおん #現場手帳\nhttps://genba.dol-navi.com/comiqon/";
-  var h = (a.achieved
-    ? '<a class="ach-card ach-' + def.tier + '"' + cardStyle +
-      ' href="https://x.com/intent/post?text=' + encodeURIComponent(shareText) +
-      '" target="_blank" rel="noopener noreferrer" aria-label="実績 ' + esc(def.name) + "（" + tierLabel + "）達成済み。Xで自慢する" + '">'
-    : '<article class="ach-card locked" aria-label="実績 ' + esc(def.name) + (tierLabel ? "（" + tierLabel + "）" : "") + ' 未達成">') +
+  /* バッジを押すと詳細が出て、達成済みならその中でXでポストできる */
+  var h = '<button type="button" class="ach-card ' + (a.achieved ? "ach-" + def.tier : "locked") + '"' + cardStyle +
+    ' data-act="ach-detail" data-id="' + def.id + '" aria-label="実績 ' + esc(def.name) +
+    (tierLabel ? "（" + tierLabel + "）" : "") + (a.achieved ? " 達成済み" : " 未達成") + 'の詳細を見る">' +
     badge +
     '<span class="ach-tier" aria-hidden="true">' + esc(tierLabel) + "</span>" +
     '<span class="ach-name">' + esc(def.name) + "</span>" +
@@ -1605,9 +1680,9 @@ function achCardHtml(a) {
   } else {
     h += '<span class="ach-foot"><span class="ach-meta num">✓ ' +
       (a.date ? achDateText(a.date) + " 達成" : "達成") + "</span>" +
-      '<span class="ach-share">Xで自慢する ↗</span></span>';
+      '<span class="ach-share">詳細を見る</span></span>';
   }
-  return h + (a.achieved ? "</a>" : "</article>");
+  return h + "</button>";
 }
 function achievementsHtml(events) {
   var list = computeAchievements(events);
@@ -1642,6 +1717,103 @@ function achievementsHtml(events) {
   return h;
 }
 
+/* ---------- 実績達成のお祝い ----------
+   前回までに見た達成済み実績を覚えておいて、新しく達成した時だけお祝いを出す。
+   初回（覚えてない時）は今の達成分を覚えるだけで、お祝いは出さない。 */
+var ACH_SEEN_KEY = "comiqon-genba-2027-ach-seen-v1";
+var celebrateList = null;
+function checkAchievementCelebration(events) {
+  if (celebrateList) return;
+  var got = computeAchievements(events).filter(function (a) { return a.achieved; });
+  var seen = null;
+  try {
+    var raw = localStorage.getItem(ACH_SEEN_KEY);
+    if (raw) seen = JSON.parse(raw);
+  } catch (e) { /* 読めなければ初回扱い */ }
+  if (!Array.isArray(seen)) {
+    try { localStorage.setItem(ACH_SEEN_KEY, JSON.stringify(got.map(function (a) { return a.def.id; }))); }
+    catch (e) { /* 保存できなくても表示は続ける */ }
+    return;
+  }
+  var fresh = got.filter(function (a) { return seen.indexOf(a.def.id) < 0; });
+  if (fresh.length) {
+    celebrateList = fresh;
+    showCelebration();
+  }
+}
+function showCelebration() {
+  if (!celebrateList || document.getElementById("celebrate")) return;
+  var confetti = "";
+  for (var i = 0; i < 36; i++) {
+    var m = MEMBERS[i % MEMBERS.length];
+    confetti += '<span class="confetti" style="left:' + ((i * 29) % 100) + "%;background:" + m.color +
+      ";animation-delay:" + ((i % 12) * 0.09) + 's"></span>';
+  }
+  var items = celebrateList.map(function (a) {
+    var text = achShareText(a);
+    return '<p class="black" style="margin:14px 0 0;font-size:1.25rem">🏅 ' + esc(a.def.name) + "</p>" +
+      '<p class="small dim" style="margin:4px 0 0">' + esc(a.def.desc) + "</p>" +
+      '<a class="chip" style="margin-top:10px;min-height:48px" href="https://x.com/intent/post?text=' +
+      encodeURIComponent(text) + '" target="_blank" rel="noopener noreferrer">Xでポストする ↗</a>';
+  }).join("");
+  var el = document.createElement("div");
+  el.id = "celebrate";
+  el.className = "celebrate-backdrop";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "実績達成のお祝い");
+  el.innerHTML = '<div class="celebrate-card">' + confetti +
+    '<span class="bubble bubble-accent">実績達成だよ！</span>' + items +
+    '<button type="button" class="btn-comic" data-act="celebrate-close" style="margin-top:20px;min-height:52px">やったー！</button></div>';
+  document.body.appendChild(el);
+}
+function closeCelebration(events) {
+  var got = computeAchievements(events).filter(function (a) { return a.achieved; });
+  try { localStorage.setItem(ACH_SEEN_KEY, JSON.stringify(got.map(function (a) { return a.def.id; }))); }
+  catch (e) { /* 保存できなくても閉じる */ }
+  celebrateList = null;
+  var el = document.getElementById("celebrate");
+  if (el) el.remove();
+}
+/* 実績の詳細。達成済みならXでポストするボタンを出す */
+function showAchDetail(id) {
+  var list = computeAchievements(allEvents());
+  var a = null;
+  list.forEach(function (x) { if (x.def.id === id) a = x; });
+  if (!a) return;
+  closeAchDetail();
+  var tierLabel = { bronze: "銅", silver: "銀", gold: "金", memory: "思い出" }[a.def.tier] || "";
+  var status = a.achieved
+    ? "✓ " + (a.date ? achDateText(a.date) + " 達成" : "達成")
+    : a.value + " / " + a.def.threshold + a.def.unit + "・あと" + a.remaining + a.def.unit;
+  var el = document.createElement("div");
+  el.id = "ach-detail";
+  el.className = "celebrate-backdrop";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "実績 " + a.def.name + " の詳細");
+  el.setAttribute("data-act", "ach-detail-backdrop");
+  el.innerHTML = '<div class="celebrate-card">' +
+    '<span class="bubble bubble-accent small">' + esc(tierLabel) + "バッジ</span>" +
+    '<p class="black" style="margin:16px 0 0;font-size:1.375rem;line-height:1.4">' +
+    (a.achieved ? "🏅 " : "") + esc(a.def.name) + "</p>" +
+    '<p class="small" style="margin:8px 0 0;line-height:1.7">' + esc(a.def.desc) + "</p>" +
+    (a.detail ? '<p class="small dim num" style="margin:6px 0 0">' + esc(a.detail) + "</p>" : "") +
+    '<p class="num black" style="margin:14px 0 0;color:var(--accent)">' + esc(status) + "</p>" +
+    (!a.achieved
+      ? '<div class="ach-bar" style="margin-top:10px" role="img" aria-label="進捗 ' + a.value + " / " + a.def.threshold + a.def.unit +
+        '"><i style="width:' + Math.round(a.ratio * 100) + '%"></i></div>'
+      : "") +
+    (a.achieved
+      ? '<a class="btn-comic" style="margin-top:18px;min-height:52px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://x.com/intent/post?text=' +
+        encodeURIComponent(achShareText(a)) + '" target="_blank" rel="noopener noreferrer">Xでポストする ↗</a>'
+      : "") +
+    '<button type="button" class="chip" data-act="ach-detail-close" style="margin-top:14px;min-height:48px">閉じる</button>' +
+    "</div>";
+  document.body.appendChild(el);
+}
+function closeAchDetail() {
+  var el = document.getElementById("ach-detail");
+  if (el) el.remove();
+}
 function recordHtml(events, stats) {
   var h = '<div class="stack record-view">';
   h += homeGuideCardHtml();
@@ -1661,12 +1833,32 @@ function recordHtml(events, stats) {
       next.startTime ? "開演 " + next.startTime : "",
       next.liveSlot ? "出演 " + next.liveSlot : "",
       next.tokutenSlot ? "特典会 " + next.tokutenSlot : ""].filter(Boolean).join(" ・ ") || "詳細未定";
-    h += '<section class="paper pad">' +
-      '<span class="bubble bubble-accent small">つぎの現場は〜' + (next.date === todayStr() ? "今日だよ！" : "") + "</span>" +
-      '<p class="num black" style="margin:16px 0 0;font-size:1.3125rem;color:var(--accent)">' + fmtDate(next.date) + "</p>" +
-      '<h2 class="black" style="margin:4px 0 0;line-height:1.4">' + esc(next.title) + kindBadge(next) + participationBadge(next, getRec(next.id)) + "</h2>" +
-      '<p class="small dim" style="margin:4px 0 0">' + esc(meta) + "</p>" +
-      '<button type="button" class="btn-comic" data-act="go-events" style="margin-top:12px">現場リストで見る</button>' +
+    var daysLeft = Math.round((new Date(next.date + "T00:00:00") - new Date(todayStr() + "T00:00:00")) / 86400000);
+    var nextRec = getRec(next.id);
+    var stampState = nextRec.attended ? "attended" : nextRec.planned ? "planned" : "off";
+    h += '<section class="paper pad hero-card" aria-label="' + (daysLeft === 0 ? "今日の現場" : "つぎの現場") + '">' +
+      '<span class="bubble bubble-accent small">' +
+      (daysLeft === 0 ? "今日の現場だよ！" : daysLeft === 1 ? "明日はライブだよ！" : "つぎの現場は〜") + "</span>" +
+      (daysLeft > 0
+        ? '<p style="margin:14px 0 0"><span class="bold">あと</span> <span class="num black hero-count">' + daysLeft +
+          '</span> <span class="bold">日</span></p>'
+        : "") +
+      '<p class="num black" style="margin:12px 0 0;font-size:1.3125rem;color:var(--accent)">' + fmtDate(next.date) + "</p>" +
+      '<h2 class="black" style="margin:4px 0 0;line-height:1.4;font-size:1.25rem">' + esc(next.title) +
+      kindBadge(next) + participationBadge(next, nextRec) + "</h2>" +
+      '<p class="small dim" style="margin:6px 0 0;line-height:1.7">' + esc(meta) + "</p>" +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap">' +
+      '<button type="button" class="attend-btn hero-stamp-btn" data-act="toggle-attended" data-id="' + esc(next.id) +
+      '" data-date="' + esc(next.date) + '" aria-pressed="' + (stampState !== "off") +
+      '" aria-label="' + esc(next.title) + (daysLeft > 0 && !nextRec.attended ? ' の参加予定チェック' : ' の参加チェック') + '">' +
+      (stampState === "attended"
+        ? '<span class="stamp' + stampInClass(next.id) + '">参加</span>'
+        : stampState === "planned"
+          ? '<span class="stamp stamp-planned' + stampInClass(next.id) + '">参加予定</span>'
+          : '<span class="attend-off">' + (daysLeft > 0 ? "予定？" : "参加？") + "</span>") +
+      "</button>" +
+      '<button type="button" class="chip" data-act="go-events" style="min-height:48px">現場リストで見る</button></div>' +
+      cardActionsHtml(next) +
       "</section>";
   }
   var rows = [
@@ -1685,7 +1877,7 @@ function recordHtml(events, stats) {
     '<div style="display:flex;align-items:flex-end;gap:12px;margin-top:16px">' +
     '<span class="num black" style="font-size:2.625rem;line-height:1">' + stats.attendedCount + "</span>" +
     '<span class="bold" style="padding-bottom:4px">/ ' + events.length + " 公演に参加</span>" +
-    (stats.attendedCount > 0 ? '<span class="stamp stamp-in" style="margin-left:auto;padding:4px 12px;font-size:1rem">参加</span>' : "") +
+    (stats.attendedCount > 0 ? '<span class="stamp" style="margin-left:auto;padding:4px 12px;font-size:1rem">参加</span>' : "") +
     "</div>" +
     '<div class="bar" style="height:12px;margin-top:16px" role="img" aria-label="参加率 ' + stats.rate.toFixed(1) + 'パーセント">' +
     '<i style="width:' + Math.min(100, stats.rate) + '%;background:var(--accent)"></i></div>' +
@@ -1717,8 +1909,63 @@ function recordHtml(events, stats) {
 
 /* ---------- 現場リストタブ ---------- */
 var evFilter = { query: "", month: 0, onlyAttended: false, onlyPlanned: false, kind: "all", desc: false, openId: null, chekiOpenId: null, showAdd: false };
+var evView = "list"; /* list | calendar */
+var calMonth = null; /* 表示中の月 1-12（nullなら今月） */
+var calSelectedDate = null;
+function calendarHtml(events) {
+  var today = todayStr();
+  var month = calMonth || Number(today.slice(5, 7));
+  var first = new Date(2027, month - 1, 1);
+  var startWd = first.getDay();
+  var daysInMonth = new Date(2027, month, 0).getDate();
+  var byDate = {};
+  events.forEach(function (e) {
+    if (Number(e.date.slice(5, 7)) !== month) return;
+    (byDate[e.date] = byDate[e.date] || []).push(e);
+  });
+  var cells = WD.map(function (w) { return '<span class="cal-wd">' + w + "</span>"; }).join("");
+  for (var i = 0; i < startWd; i++) cells += '<span class="cal-day is-empty" aria-hidden="true"></span>';
+  for (var d = 1; d <= daysInMonth; d++) {
+    var date = "2027-" + String(month).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    var dayEvents = byDate[date] || [];
+    var attended = dayEvents.some(function (e) { return getRec(e.id).attended; });
+    var planned = !attended && dayEvents.some(function (e) { return getRec(e.id).planned; });
+    var mark = attended ? '<span class="cal-stamp" aria-hidden="true">参</span>'
+      : planned ? '<span class="cal-planned" aria-hidden="true">予</span>'
+      : dayEvents.length ? '<span class="cal-dot" aria-hidden="true"></span>' : '<span style="height:22px"></span>';
+    cells += '<button type="button" class="cal-day' + (date === today ? " is-today" : "") +
+      (date === calSelectedDate ? " is-selected" : "") + '" data-act="cal-day" data-date="' + date +
+      '" aria-label="' + month + "月" + d + "日" +
+      (attended ? " 参加した現場あり" : planned ? " 参加予定あり" : dayEvents.length ? " 公演あり" : "") +
+      '" aria-pressed="' + (date === calSelectedDate) + '">' +
+      '<span class="cal-num num">' + d + "</span>" + mark + "</button>";
+  }
+  var h = '<section class="paper pad" aria-label="スタンプカレンダー">' +
+    '<div style="display:flex;align-items:center;gap:8px">' +
+    '<button type="button" class="chip" data-act="cal-prev" aria-label="前の月"' + (month <= 1 ? " disabled" : "") + '>←</button>' +
+    '<h2 class="black" style="margin:0;flex:1;text-align:center;font-size:1.125rem">2027年' + month + "月</h2>" +
+    '<button type="button" class="chip" data-act="cal-next" aria-label="次の月"' + (month >= 12 ? " disabled" : "") + '>→</button></div>' +
+    '<div class="cal-grid" style="margin-top:12px">' + cells + "</div>" +
+    '<p class="cal-legend"><span><span class="cal-stamp">参</span>参加した</span>' +
+    '<span><span class="cal-planned">予</span>参加予定</span>' +
+    '<span><span class="cal-dot"></span>公演あり</span></p></section>';
+  if (calSelectedDate) {
+    var dayList = events.filter(function (e) { return e.date === calSelectedDate; });
+    h += '<section style="margin-top:16px"><h2 class="burst" style="font-size:1rem;margin:0 0 4px">' +
+      fmtDate(calSelectedDate) + " の現場</h2>" +
+      (dayList.length
+        ? dayList.map(function (e) { return '<div style="margin-top:8px">' + eventCardHtml(e) + "</div>"; }).join("")
+        : '<div class="paper pad small dim" style="margin-top:8px">この日の公演は登録されてないよ。</div>') +
+      "</section>";
+  } else {
+    h += '<p class="small dim" style="margin:12px 4px 0">日付を押すと、その日の現場が出るよ。</p>';
+  }
+  return h;
+}
 var confirmDeleteId = null;
 var popWord = null; /* {eventId, memberId, word, key} */
+var stampAnimId = null; /* スタンプ演出は押した直後の1回だけ。再描画のたびに跳ねないようにする */
+function stampInClass(id) { return stampAnimId === id ? " stamp-in" : ""; }
 function filteredEvents(events) {
   var q = evFilter.query.trim().toLowerCase();
   var list = events.filter(function (e) {
@@ -1736,7 +1983,13 @@ function filteredEvents(events) {
   return list;
 }
 function eventsHtml(events) {
-  var h = '<div class="paper" style="padding:16px;margin-bottom:16px">' +
+  var viewToggle = '<div class="flexwrap" role="group" aria-label="表示の切り替え" style="margin-bottom:12px">' +
+    '<button type="button" class="chip' + (evView === "list" ? " chip-on" : "") +
+    '" data-act="ev-view" data-view="list" aria-pressed="' + (evView === "list") + '">♪ リスト</button>' +
+    '<button type="button" class="chip' + (evView === "calendar" ? " chip-on" : "") +
+    '" data-act="ev-view" data-view="calendar" aria-pressed="' + (evView === "calendar") + '">▦ カレンダー</button></div>';
+  if (evView === "calendar") return viewToggle + calendarHtml(events);
+  var h = viewToggle + '<div class="paper" style="padding:16px;margin-bottom:16px">' +
     '<label class="lbl" for="event-search">公演名・会場で検索</label>' +
     '<input id="event-search" data-field="search" value="' + esc(evFilter.query) + '" placeholder="例：LEADING / Spotify O-EAST" style="min-height:48px">' +
     '<div class="flexwrap" style="margin-top:12px" role="group" aria-label="月で絞り込み">' +
@@ -1829,9 +2082,9 @@ function eventCardHtml(e) {
     '" data-date="' + esc(e.date) + '" aria-pressed="' + (stampState !== "off") +
     '" aria-label="' + esc(e.title) + (future && !rec.attended ? ' の参加予定チェック' : ' の参加チェック') + '">' +
     (stampState === "attended"
-      ? '<span class="stamp stamp-in" style="padding:4px 8px;font-size:1rem">参加</span>'
+      ? '<span class="stamp' + stampInClass(e.id) + '" style="padding:4px 8px;font-size:1rem">参加</span>'
       : stampState === "planned"
-        ? '<span class="stamp stamp-planned stamp-in" style="padding:4px 6px">参加予定</span>'
+        ? '<span class="stamp stamp-planned' + stampInClass(e.id) + '" style="padding:4px 6px">参加予定</span>'
         : '<span class="attend-off">' + (future ? "予定？" : "参加？") + "</span>") + "</button>" +
     '<button type="button" class="event-main" data-act="toggle-open" data-id="' + esc(e.id) + '" aria-expanded="' + open +
     '" aria-label="' + esc(e.title) + " の詳細を" + (open ? "閉じる" : "開く") + '">' +
@@ -1997,7 +2250,8 @@ function eventDetailHtml(e, rec) {
     MEMBERS.map(function (m) {
       var count = Number(rec.cheki[m.id]) || 0;
       var pop = popWord && popWord.eventId === e.id && popWord.memberId === m.id
-        ? '<span class="pop-word" style="top:-28px;right:40px;font-size:1rem" aria-hidden="true">' + popWord.word + "</span>" : "";
+        ? '<span class="pop-word" style="top:-46px;right:18px;--pop-bg:' + m.soft + ";--pop-ink:" + m.ink +
+          '" aria-hidden="true">' + popWord.word + "</span>" : "";
       return '<div class="cheki-row">' +
         '<span class="dot" style="width:12px;height:12px;border:none;background:' + m.color + '"></span>' +
         '<span class="nm">' + esc(m.name) + "</span>" +
@@ -2278,7 +2532,7 @@ function resultHtml(events, stats) {
     '<div class="pad">' +
     '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
     '<span class="bubble bubble-accent small">' + (p.attended.length > 0 ? "たくさん行ったよ！" : "これから行くよ！") + "</span>" +
-    (p.attended.length > 0 ? '<span class="stamp stamp-in" style="padding:4px 12px;font-size:1.125rem">参戦</span>' : "") +
+    (p.attended.length > 0 ? '<span class="stamp" style="padding:4px 12px;font-size:1.125rem">参戦</span>' : "") +
     "</div>" +
     '<p style="margin:20px 0 0"><span class="num black" style="font-size:3.75rem;line-height:1">' + p.attended.length + "</span>" +
     '<span class="black" style="margin-left:8px">/ ' + p.events.length + " 公演に参加</span></p>" +
@@ -2527,8 +2781,8 @@ function copyText(text, okMsg) {
 /* ---------- 操作 ---------- */
 function refreshEventList() {
   var el = document.getElementById("event-list");
-  if (el) el.innerHTML = eventListHtml(allEvents());
-  else if (tab === "result") render();
+  if (el && tab === "events" && evView === "list") el.innerHTML = eventListHtml(allEvents());
+  else render();
 }
 document.addEventListener("click", function (ev) {
   var btn = ev.target.closest ? ev.target.closest("[data-act]") : null;
@@ -2593,7 +2847,9 @@ document.addEventListener("click", function (ev) {
     else if (btn.getAttribute("data-date") > todayStr()) { rec1.planned = !rec1.planned; }
     else { rec1.attended = true; rec1.planned = false; }
     if (partEditorId === id) partEditorId = null;
+    stampAnimId = (rec1.attended || rec1.planned) ? id : null;
     store.records[id] = rec1; save(); refreshEventList();
+    setTimeout(function () { stampAnimId = null; }, 400);
   }
   else if (act === "toggle-participation-editor") {
     partEditorId = partEditorId === id ? null : id;
@@ -2613,6 +2869,14 @@ document.addEventListener("click", function (ev) {
     confirmDeleteId = null; partEditorId = null; render();
   }
   else if (act === "song-scope") { songStatsScope = btn.getAttribute("data-scope") === "all" ? "all" : "attended"; render(); }
+  else if (act === "ev-view") { evView = btn.getAttribute("data-view") === "calendar" ? "calendar" : "list"; render(); }
+  else if (act === "cal-prev") { calMonth = Math.max(1, (calMonth || Number(todayStr().slice(5, 7))) - 1); render(); }
+  else if (act === "cal-next") { calMonth = Math.min(12, (calMonth || Number(todayStr().slice(5, 7))) + 1); render(); }
+  else if (act === "cal-day") {
+    var calDate = btn.getAttribute("data-date");
+    calSelectedDate = calSelectedDate === calDate ? null : calDate;
+    render();
+  }
   else if (act === "toggle-cheki") {
     evFilter.chekiOpenId = evFilter.chekiOpenId === id ? null : id;
     refreshEventList();
@@ -2631,9 +2895,11 @@ document.addEventListener("click", function (ev) {
     rec2.cheki[memberId] = next;
     if (act === "cheki-plus") {
       var words = ["ぱちっ！", "きらーん！", "にこっ！", "ぱしゃっ！"];
-      popWord = { eventId: id, memberId: memberId, word: words[next % words.length] };
+      popWord = { eventId: id, memberId: memberId, word: words[Math.floor(Math.random() * words.length)] };
     } else popWord = null;
+    stampAnimId = act === "cheki-plus" ? id : null;
     putRec(rec2); refreshEventList();
+    setTimeout(function () { stampAnimId = null; }, 400);
   }
   else if (act === "ask-delete") { confirmDeleteId = id; refreshEventList(); }
   else if (act === "cancel-delete") { confirmDeleteId = null; refreshEventList(); }
@@ -2643,6 +2909,10 @@ document.addEventListener("click", function (ev) {
     confirmDeleteId = null; evFilter.openId = null;
     save(); setNotice("公演を削除したよ。"); render();
   }
+  else if (act === "celebrate-close") closeCelebration(allEvents());
+  else if (act === "ach-detail") showAchDetail(id);
+  else if (act === "ach-detail-close") closeAchDetail();
+  else if (act === "ach-detail-backdrop") { if (ev.target === btn) closeAchDetail(); }
   else if (act === "sync-create") createSync();
   else if (act === "sync-restore") {
     var codeInput = document.getElementById("sync-restore-code");
