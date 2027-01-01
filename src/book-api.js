@@ -5,7 +5,7 @@
 // - 本番Workerとテスト環境Workerの両方から使う（テストは別D1）。
 
 const GROUPS = new Set(["comiqon"]);
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // 紛らわしい I/L/O/0/1 を除いた32文字
+const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford Base32（I/L/O/Uなし）の32文字
 const MAX_DATA_BYTES = 600 * 1024;
 
 function json(obj, status = 200) {
@@ -21,9 +21,11 @@ async function sha256Hex(text) {
 }
 
 function normalizeCode(raw) {
-  const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  // 手入力の読み違い（O→0、I/L→1）を吸収する。旧形式コード（U入り）も受け付ける。
+  const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+    .replace(/O/g, "0").replace(/[IL]/g, "1");
   if (code.length !== 16) return null;
-  for (const ch of code) if (!CODE_ALPHABET.includes(ch)) return null;
+  for (const ch of code) if (!CODE_ALPHABET.includes(ch) && ch !== "U") return null;
   return code;
 }
 
