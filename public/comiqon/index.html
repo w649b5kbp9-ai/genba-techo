@@ -279,6 +279,19 @@
     background: var(--accent-soft); color: var(--accent); border: 2px dashed var(--accent);
   }
   .cal-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--dim); opacity: .55; }
+  /* 統計ダッシュボード */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dash-tile {
+    background: var(--paper); border: 2.5px solid var(--ink); border-radius: 16px;
+    padding: 14px 12px; box-shadow: 3px 3px 0 var(--frame-shadow); min-width: 0;
+  }
+  .dash-tile .k { font-size: .72rem; font-weight: 800; color: var(--dim); }
+  .dash-tile .v { font-size: 2.5rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .dash-tile .v small { font-size: .95rem; }
+  .dash-tile .v-yen { font-size: 1.7rem; padding-top: 8px; white-space: nowrap; }
+  .dash-tile .s { font-size: .72rem; font-weight: 700; color: var(--dim); margin-top: 2px; }
+  .dash-bar { height: 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; margin-top: 8px; }
+  .dash-bar i { display: block; height: 100%; background: var(--accent); }
   .cal-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: .75rem; font-weight: 700; color: var(--dim); }
   .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .cal-legend .cal-stamp, .cal-legend .cal-planned { width: 18px; height: 18px; font-size: .55rem; }
@@ -1694,6 +1707,12 @@ var ACHIEVEMENT_GROUPS = [
     { id: "double-header", name: "2回し参戦", desc: "同じ日に2公演以上参戦する", metric: "doubleHeader", threshold: 2, unit: "公演", tier: "memory" },
     { id: "all-members-cheki", name: "1日で全員とチェキ", desc: "同じ日に6人全員それぞれとチェキを1枚以上撮る（同じ日の公演は合算）", metric: "allMembersCheki", threshold: 6, unit: "人", tier: "memory" },
     { id: "cheki-10-one-event", name: "1現場でチェキ10枚", desc: "1公演でチェキを合計10枚以上撮る", metric: "chekiOneEvent", threshold: 10, unit: "枚", tier: "memory" }
+  ] },
+  { id: "songs", title: "曲の実績", items: [
+    { id: "song-10", name: "曲を10曲回収", desc: "参加した現場で10種類の曲を聴く", metric: "songsCollected", threshold: 10, unit: "曲", tier: "bronze" },
+    { id: "song-25", name: "曲を25曲回収", desc: "参加した現場で25種類の曲を聴く", metric: "songsCollected", threshold: 25, unit: "曲", tier: "silver" },
+    { id: "song-30", name: "曲を30曲回収", desc: "参加した現場で30種類の曲を聴く", metric: "songsCollected", threshold: 30, unit: "曲", tier: "gold" },
+    { id: "song-all", name: "全曲回収", desc: "セトリで確認できる全ての曲を参加した現場で聴く", metric: "songsAll", threshold: 1, unit: "回", tier: "gold" }
   ] }
 ];
 var TOKYO_VENUE_WORDS = ["東京", "渋谷", "新宿", "品川", "池袋", "秋葉原", "上野", "浅草", "六本木", "赤坂", "銀座",
@@ -1871,6 +1890,55 @@ function achievementMetrics(events) {
       function (k, n) { return k + "に" + n + "回"; }),
     monthMax: groupedMetric(function (e) { return e.date.slice(0, 7); },
       function (k, n) { return Number(k.slice(5, 7)) + "月に" + n + "現場"; }),
+    songsCollected: (function () {
+      /* 参加した現場（特典会のみを除く）で聴いた曲の種類数。日付順に累積する */
+      var seen = {}, series = [], total = 0;
+      attended.forEach(function (e) {
+        if (effectiveParticipation(e, getRec(e.id)) === "tokuten") return;
+        var item = setlistFor(e);
+        if (!item || !Array.isArray(item.songs)) return;
+        item.songs.forEach(function (song) {
+          var t = songTitleOf(song);
+          if (t && !seen[t]) { seen[t] = true; total++; }
+        });
+        series.push({ date: e.date, total: total });
+      });
+      return {
+        value: total,
+        detail: total > 0 ? "回収した曲は" + total + "種類" : "",
+        dateAt: function (threshold) {
+          for (var i = 0; i < series.length; i++) if (series[i].total >= threshold) return series[i].date;
+          return null;
+        }
+      };
+    })(),
+    songsAll: (function () {
+      /* セトリで確認できる全曲を回収できたか。全曲数が分からない間は未達成のまま */
+      var all = {}, heard = {};
+      setlistItems.forEach(function (item) {
+        (item.songs || []).forEach(function (song) {
+          var t = songTitleOf(song);
+          if (t) all[t] = true;
+        });
+      });
+      var allCount = Object.keys(all).length;
+      var doneDate = null;
+      attended.forEach(function (e) {
+        if (effectiveParticipation(e, getRec(e.id)) === "tokuten") return;
+        var item = setlistFor(e);
+        if (!item || !Array.isArray(item.songs)) return;
+        item.songs.forEach(function (song) {
+          var t = songTitleOf(song);
+          if (t) heard[t] = true;
+        });
+        if (!doneDate && allCount > 0 && Object.keys(heard).length >= allCount) doneDate = e.date;
+      });
+      return {
+        value: doneDate ? 1 : 0,
+        detail: allCount ? "回収 " + Object.keys(heard).length + " / " + allCount + "曲" : "",
+        dateAt: function () { return doneDate; }
+      };
+    })(),
     consecutiveDays: {
       value: longestRun, detail: "",
       dateAt: function (threshold) {
@@ -2620,6 +2688,23 @@ function statsHtml(stats) {
   var maxWd = Math.max.apply(null, [1].concat(stats.weekday.map(function (w) { return w.total; })));
   var maxCheki = Math.max.apply(null, [1].concat(stats.memberCheki.map(function (m) { return m.count; })));
   var h = '<div class="stack">';
+  var perCheki = stats.attendedCount ? (stats.chekiSum / stats.attendedCount).toFixed(1) : "0";
+  var achList = computeAchievements(allEvents());
+  var achGot = achList.filter(function (a) { return a.achieved; }).length;
+  h += '<section aria-label="統計ダッシュボード"><div class="dash-grid">' +
+    '<div class="dash-tile"><div class="k">参加した現場</div><div class="v num">' + stats.attendedCount +
+    "<small> 公演</small></div>" + '<div class="s">参加率 ' + stats.rate.toFixed(0) + "%</div>" +
+    '<div class="dash-bar" role="img" aria-label="参加率 ' + stats.rate.toFixed(0) + '%"><i style="width:' +
+    Math.min(100, stats.rate) + '%"></i></div></div>' +
+    '<div class="dash-tile"><div class="k">チェキ合計</div><div class="v num">' + stats.chekiSum +
+    "<small> 枚</small></div>" + '<div class="s">1現場あたり ' + perCheki + "枚</div></div>" +
+    '<div class="dash-tile"><div class="k">実績の達成数</div><div class="v num">' + achGot +
+    "<small> / " + achList.length + "</small></div>" +
+    '<div class="dash-bar" role="img" aria-label="実績 ' + achGot + " / " + achList.length + '"><i style="width:' +
+    (achList.length ? achGot / achList.length * 100 : 0) + '%"></i></div></div>' +
+    '<div class="dash-tile"><div class="k">連続参加の最長</div><div class="v num">' + stats.longestStreak +
+    "<small> 公演</small></div>" + '<div class="s">参加予定 ' + stats.plannedCount + "公演</div></div>" +
+    "</div></section>";
   h += '<section class="paper pad"><span class="burst" style="margin-bottom:12px">月別の参加数</span>' +
     stats.monthly.map(function (m) {
       return '<div class="small" style="display:flex;align-items:center;gap:8px;margin-top:6px">' +
