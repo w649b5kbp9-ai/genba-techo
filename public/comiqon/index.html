@@ -2623,7 +2623,7 @@ function ticketSalesHtml(events) {
     '<span class="num bold" style="color:var(--accent)">' + items.length + '件</span>' +
     (items.length > 1 ? '<span class="xs dim" style="margin-left:auto">横にスクロール →</span>' : "") + "</div>" +
     '<div style="display:flex;gap:12px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:14px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">' + cards + "</div>" +
-    '<p class="xs dim" style="margin:6px 0 0">先着は7日以内の発売開始、抽選は受付中のものだよ。参加した公演は出ないよ。参加予定でも出るよ。</p></section>';
+    '</section>';
 }
 function recordHtml(events, stats) {
   var h = '<div class="stack record-view">';
@@ -2704,8 +2704,7 @@ function recordHtml(events, stats) {
           esc(m.name) + ' <b class="num">' + m.count + "枚</b></span>";
       }).join("") + "</div>";
   }
-  h += '<p class="xs dim" style="margin:12px 0 0;line-height:1.7">公演予定は自動で取り込んでるよ（特典会のみ・チェキ会のみの現場も含むよ）。新しい公演が発表されると分母が増えるから、参加率は登録済み公演に対する割合だよ。記録はこの端末に保存されて、サーバー保存を始めると自動でサーバーにも保存されるよ（マイページのバックアップ欄だよ）。</p>' +
-    "</section>";
+  h += "</section>";
 
   if (store.profile.oshi.length > 0) h += oshiPanelHtml();
   h += achievementsHtml(events);
