@@ -3041,10 +3041,172 @@ function mediaSectionHtml(e) {
         "</div>";
     }).join("") + "</div>";
   }
-  h += '<button type="button" class="chip" data-act="media-add" data-id="' + esc(e.id) +
-    '" style="margin-top:10px;min-height:48px">📷 写メ・動画を追加</button>' +
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
+    '<button type="button" class="chip" data-act="media-add" data-id="' + esc(e.id) +
+    '" style="min-height:48px">📷 写メ・動画を追加</button>' +
+    '<button type="button" class="chip" data-act="cheki-add" data-id="' + esc(e.id) +
+    '" style="min-height:48px">✂️ チェキを取り込む</button></div>' +
     '<p class="xs dim" style="margin:6px 0 0">写メ・動画はこの端末の中だけに保存されるよ（サーバー保存やJSONには入らないよ）。</p>';
   return h;
+}
+
+/* チェキ自動切り抜き（白い枠を見つけて台形補正。端末内処理のみ） */
+var chekiCropQueue = [];
+var chekiCropPending = null;
+function chekiHull(points) {
+  points.sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+  function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+  var lower = [], upper = [], i, p;
+  for (i = 0; i < points.length; i++) { p = points[i]; while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+  for (i = points.length - 1; i >= 0; i--) { p = points[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+  lower.pop(); upper.pop(); return lower.concat(upper);
+}
+function chekiDistLine(p, a, b) { var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1; return Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / len; }
+function chekiApprox(points, eps) {
+  if (points.length < 3) return points;
+  var dmax = 0, idx = 0, a = points[0], b = points[points.length - 1], i, d;
+  for (i = 1; i < points.length - 1; i++) { d = chekiDistLine(points[i], a, b); if (d > dmax) { dmax = d; idx = i; } }
+  if (dmax > eps) { var l = chekiApprox(points.slice(0, idx + 1), eps), r = chekiApprox(points.slice(idx), eps); return l.slice(0, -1).concat(r); }
+  return [a, b];
+}
+function chekiExtremeQuad(h) {
+  function pick(f) { return h.reduce(function (m, p) { return f(p) < f(m) ? p : m; }, h[0]); }
+  return [pick(function (p) { return p.x + p.y; }), pick(function (p) { return -p.x + p.y; }),
+          pick(function (p) { return -p.x - p.y; }), pick(function (p) { return p.x - p.y; })];
+}
+function chekiOrderQuad(q) {
+  var cx = q.reduce(function (a, p) { return a + p.x; }, 0) / 4, cy = q.reduce(function (a, p) { return a + p.y; }, 0) / 4;
+  var s = q.slice().sort(function (a, b) { return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx); });
+  var i = 0, best = 1e18;
+  s.forEach(function (p, j) { var v = p.x + p.y; if (v < best) { best = v; i = j; } });
+  return [s[i], s[(i + 1) % 4], s[(i + 2) % 4], s[(i + 3) % 4]];
+}
+function chekiSolve(A, b) {
+  var n = 8, i, r, c, piv, d, f, tmp;
+  for (i = 0; i < n; i++) {
+    piv = i; for (r = i; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    tmp = A[i]; A[i] = A[piv]; A[piv] = tmp; tmp = b[i]; b[i] = b[piv]; b[piv] = tmp;
+    d = A[i][i];
+    for (r = 0; r < n; r++) { if (r === i) continue; f = A[r][i] / d; for (c = i; c < n; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; }
+  }
+  return b.map(function (v, i2) { return v / A[i2][i2]; });
+}
+function cropChekiImage(file) {
+  return new Promise(function (resolve) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      try {
+        var scale = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight));
+        var w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+        var c = document.createElement("canvas"); c.width = w; c.height = h;
+        var ctx = c.getContext("2d", { willReadFrequently: true }); ctx.drawImage(img, 0, 0, w, h);
+        var data = ctx.getImageData(0, 0, w, h).data, mask = new Uint8Array(w * h), i;
+        for (i = 0; i < w * h; i++) {
+          var r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+          var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          if (mx > 175 && mx - mn < 55) mask[i] = 1;
+        }
+        var seen = new Uint8Array(w * h), bestPts = null, stack = new Int32Array(w * h), s;
+        for (s = 0; s < w * h; s++) {
+          if (!mask[s] || seen[s]) continue;
+          var sp = 0, count = 0, pts = []; stack[sp++] = s; seen[s] = 1;
+          while (sp) {
+            var cur = stack[--sp]; count++; var x = cur % w, y = (cur / w) | 0;
+            if (count % 7 === 0) pts.push({ x: x, y: y });
+            if (x > 0 && mask[cur - 1] && !seen[cur - 1]) { seen[cur - 1] = 1; stack[sp++] = cur - 1; }
+            if (x < w - 1 && mask[cur + 1] && !seen[cur + 1]) { seen[cur + 1] = 1; stack[sp++] = cur + 1; }
+            if (y > 0 && mask[cur - w] && !seen[cur - w]) { seen[cur - w] = 1; stack[sp++] = cur - w; }
+            if (y < h - 1 && mask[cur + w] && !seen[cur + w]) { seen[cur + w] = 1; stack[sp++] = cur + w; }
+          }
+          if (count > w * h * 0.03 && (!bestPts || pts.length > bestPts.length)) bestPts = pts;
+        }
+        if (!bestPts) { URL.revokeObjectURL(url); resolve(null); return; }
+        var hu = chekiHull(bestPts), quad = null, eps;
+        for (eps = 2; eps < 200; eps *= 1.25) { var q = chekiApprox(hu.concat([hu[0]]), eps); if (q.length === 4) { quad = q; break; } if (q.length < 4) break; }
+        if (!quad) quad = chekiExtremeQuad(hu);
+        quad = chekiOrderQuad(quad).map(function (p) { return { x: p.x / scale, y: p.y / scale }; });
+        var topW = Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y);
+        var sideH = Math.hypot(quad[3].x - quad[0].x, quad[3].y - quad[0].y);
+        var W = sideH >= topW ? 540 : 860, H = sideH >= topW ? 860 : 540;
+        var dstPts = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }], A = [], bb = [];
+        for (i = 0; i < 4; i++) {
+          var dx2 = dstPts[i].x, dy2 = dstPts[i].y, u = quad[i].x, v = quad[i].y;
+          A.push([dx2, dy2, 1, 0, 0, 0, -u * dx2, -u * dy2]); bb.push(u);
+          A.push([0, 0, 0, dx2, dy2, 1, -v * dx2, -v * dy2]); bb.push(v);
+        }
+        var m = chekiSolve(A, bb);
+        var fc = document.createElement("canvas"); fc.width = img.naturalWidth; fc.height = img.naturalHeight;
+        var fctx = fc.getContext("2d", { willReadFrequently: true }); fctx.drawImage(img, 0, 0);
+        var fdata = fctx.getImageData(0, 0, fc.width, fc.height).data;
+        var out = document.createElement("canvas"); out.width = W; out.height = H;
+        var octx = out.getContext("2d"), oimg = octx.createImageData(W, H), xx, yy;
+        for (yy = 0; yy < H; yy++) for (xx = 0; xx < W; xx++) {
+          var den = m[6] * xx + m[7] * yy + 1;
+          var sx = Math.round((m[0] * xx + m[1] * yy + m[2]) / den), sy = Math.round((m[3] * xx + m[4] * yy + m[5]) / den);
+          var di = (yy * W + xx) * 4; oimg.data[di + 3] = 255;
+          if (sx >= 0 && sx < fc.width && sy >= 0 && sy < fc.height) {
+            var si = (sy * fc.width + sx) * 4;
+            oimg.data[di] = fdata[si]; oimg.data[di + 1] = fdata[si + 1]; oimg.data[di + 2] = fdata[si + 2];
+          }
+        }
+        octx.putImageData(oimg, 0, 0);
+        URL.revokeObjectURL(url);
+        out.toBlob(function (blob) { resolve(blob); }, "image/jpeg", 0.92);
+      } catch (e) { URL.revokeObjectURL(url); resolve(null); }
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+function nextChekiCrop() {
+  var item = chekiCropQueue.shift();
+  if (!item) { chekiCropPending = null; return; }
+  setNotice("チェキを切り抜いてるよ…");
+  cropChekiImage(item.file).then(function (blob) {
+    if (!blob) {
+      addMediaFiles(item.eventId, [item.file]);
+      setNotice("切り抜けなかったから、元の写メのまま追加したよ。");
+      nextChekiCrop();
+      return;
+    }
+    chekiCropPending = { eventId: item.eventId, file: item.file, blob: blob, url: URL.createObjectURL(blob) };
+    showChekiCropConfirm();
+  });
+}
+function showChekiCropConfirm() {
+  closeChekiCropConfirm();
+  var el = document.createElement("div");
+  el.id = "cheki-crop-confirm";
+  el.className = "media-viewer";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", "チェキ切り抜きの確認");
+  el.innerHTML = '<p class="small black" style="margin:0">この切り抜きで保存する？</p>' +
+    '<img src="' + chekiCropPending.url + '" alt="">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">' +
+    '<button type="button" class="chip" data-act="cheki-crop-save" style="min-height:48px">✂️ 切り抜いて保存</button>' +
+    '<button type="button" class="chip" data-act="cheki-crop-original" style="min-height:48px">元のまま保存</button>' +
+    '<button type="button" class="chip" data-act="cheki-crop-cancel" style="min-height:48px">やめる</button></div>';
+  document.body.appendChild(el);
+  var btn = el.querySelector("button");
+  if (btn) btn.focus({ preventScroll: true });
+}
+function closeChekiCropConfirm() {
+  var el = document.getElementById("cheki-crop-confirm");
+  if (el) el.remove();
+}
+function finishChekiCrop(useCropped) {
+  var p = chekiCropPending;
+  closeChekiCropConfirm();
+  if (!p) return;
+  URL.revokeObjectURL(p.url);
+  chekiCropPending = null;
+  if (useCropped === null) { nextChekiCrop(); return; }
+  var f = useCropped
+    ? new File([p.blob], "cheki.jpg", { type: "image/jpeg" })
+    : p.file;
+  addMediaFiles(p.eventId, [f]);
+  nextChekiCrop();
 }
 function showMediaViewer(eventId, mediaId) {
   var m = (mediaByEvent[eventId] || []).filter(function (x) { return x.id === mediaId; })[0];
@@ -3853,6 +4015,25 @@ document.addEventListener("click", function (ev) {
     document.body.appendChild(input);
     input.click();
   }
+  else if (act === "cheki-add") {
+    var cinput = document.createElement("input");
+    cinput.type = "file";
+    cinput.accept = "image/*";
+    cinput.multiple = true;
+    cinput.style.display = "none";
+    cinput.addEventListener("change", function () {
+      Array.prototype.slice.call(cinput.files || []).forEach(function (f) {
+        chekiCropQueue.push({ eventId: id, file: f });
+      });
+      cinput.remove();
+      if (!chekiCropPending) nextChekiCrop();
+    });
+    document.body.appendChild(cinput);
+    cinput.click();
+  }
+  else if (act === "cheki-crop-save") finishChekiCrop(true);
+  else if (act === "cheki-crop-original") finishChekiCrop(false);
+  else if (act === "cheki-crop-cancel") finishChekiCrop(null);
   else if (act === "media-view") showMediaViewer(id, btn.getAttribute("data-media"));
   else if (act === "media-del") { mediaDeleteId = btn.getAttribute("data-media"); refreshEventList(); }
   else if (act === "media-del-confirm") deleteMedia(id, btn.getAttribute("data-media"));
