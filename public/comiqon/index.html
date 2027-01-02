@@ -2546,7 +2546,7 @@ function onboardModalHtml() {
     "</div></div>";
 }
 /* チケット発売一覧: 先着は発売開始が今日〜7日以内、抽選は受付中（締切あり）だけ。
-   参加・参加予定済みの公演は出さない。日時は日本時間の壁時計で比べる */
+   参加済みの公演は出さない（参加予定でも出す）。日時は日本時間の壁時計で比べる */
 function ticketSalesHtml(events) {
   var now = new Date();
   var pad = function (n) { return String(n).padStart(2, "0"); };
@@ -2561,7 +2561,7 @@ function ticketSalesHtml(events) {
   events.forEach(function (e) {
     if (!Array.isArray(e.sales) || !e.sales.length) return;
     var rec = getRec(e.id);
-    if (rec.attended || rec.planned) return;
+    if (rec.attended) return;
     e.sales.forEach(function (sale) {
       if (!sale || typeof sale !== "object") return;
       var type = String(sale.type || ""), start = parse(sale.start), end = parse(sale.end);
@@ -2617,7 +2617,7 @@ function ticketSalesHtml(events) {
     '<span class="num bold" style="color:var(--accent)">' + items.length + '件</span>' +
     (items.length > 1 ? '<span class="xs dim" style="margin-left:auto">横にスクロール →</span>' : "") + "</div>" +
     '<div style="display:flex;gap:12px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:14px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">' + cards + "</div>" +
-    '<p class="xs dim" style="margin:6px 0 0">先着は7日以内の発売開始、抽選は受付中のものだよ。参加・参加予定にした公演は出ないよ。</p></section>';
+    '<p class="xs dim" style="margin:6px 0 0">先着は7日以内の発売開始、抽選は受付中のものだよ。参加した公演は出ないよ。参加予定でも出るよ。</p></section>';
 }
 function recordHtml(events, stats) {
   var h = '<div class="stack record-view">';
