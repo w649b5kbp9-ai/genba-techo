@@ -2545,7 +2545,7 @@ function onboardModalHtml() {
     '<button type="button" data-act="dismiss-onboard" class="small bold dim" style="margin-top:8px;min-height:48px;padding:12px 8px;text-decoration:underline">あとで選ぶ</button>' +
     "</div></div>";
 }
-/* チケット発売一覧: 先着は発売開始が今日〜7日以内、抽選は受付中（締切あり）だけ。
+/* チケット発売一覧: 抽選受付中と、発売前（7日以内に発売開始）の先着だけ。発売済みは載せない。
    参加済みの公演は出さない（参加予定でも出す）。日時は日本時間の壁時計で比べる */
 function ticketSalesHtml(events) {
   var now = new Date();
@@ -2569,7 +2569,7 @@ function ticketSalesHtml(events) {
         if (!start || !end || start.t > now.getTime() || now.getTime() > end.t) return;
         items.push({ e: e, sale: sale, kind: "lottery", when: end, sortT: end.t });
       } else if (type.indexOf("先着") >= 0) {
-        if (!start || start.date < today || start.t > now.getTime() + 7 * 86400000) return;
+        if (!start || start.t <= now.getTime() || start.t > now.getTime() + 7 * 86400000) return;
         if (end && now.getTime() > end.t) return;
         items.push({ e: e, sale: sale, kind: "sale", when: start, started: start.t <= now.getTime(),
           sortT: start.t <= now.getTime() ? now.getTime() : start.t });
@@ -2589,8 +2589,8 @@ function ticketSalesHtml(events) {
     var e = it.e, sale = it.sale;
     var isLot = it.kind === "lottery";
     var chip = isLot ? "抽選受付中"
-      : it.started ? "発売中・先着" : rel(it.when.date) + "発売・先着";
-    var chipBg = isLot ? "#7c5cd6" : it.started ? "#e34850" : "var(--accent)";
+      : rel(it.when.date) + "発売・先着";
+    var chipBg = isLot ? "#7c5cd6" : "var(--accent)";
     var big = isLot
       ? rel(it.when.date) + " " + it.when.hm + '<span style="font-size:.8125rem"> まで</span>'
       : rel(it.when.date) + " " + it.when.hm + '<span style="font-size:.8125rem">〜</span>';
