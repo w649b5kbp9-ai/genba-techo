@@ -1686,8 +1686,7 @@ function setlistHtml(e) {
       var no = 0;
       return sl.songs.map(function (song) {
         var t = songTitleOf(song);
-        if (isSeTitle(t)) return '<li><span class="no">SE</span><span>' + esc(t) + "</span></li>";
-        if (isMcTitle(t)) return '<li><span class="no">MC</span><span>' + esc(t) + "</span></li>";
+        if (isSeTitle(t) || isNamedSeTitle(t) || isMcTitle(t)) return '<li><span class="no"></span><span>' + esc(t) + "</span></li>";
         no += 1;
         return '<li><span class="no">' + no + "</span><span>" + esc(song) + "</span></li>";
       }).join("");
