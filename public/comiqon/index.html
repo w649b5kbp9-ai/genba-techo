@@ -1258,6 +1258,7 @@ function extractFromDolnavi(rawEvents, rawSlots) {
       tiers: tiersOf(e),
       ticketKinds: ticketKindsOf(e.sales),
       hasSales: Array.isArray(e.sales) && e.sales.length > 0,
+      sales: Array.isArray(e.sales) ? e.sales : [],
       url: String(e.url || ""),
       liveSlot: slots ? slots.live.join(" / ") : "",
       tokutenSlot: slots ? slots.tokuten.join(" / ") : "",
@@ -2544,6 +2545,80 @@ function onboardModalHtml() {
     '<button type="button" data-act="dismiss-onboard" class="small bold dim" style="margin-top:8px;min-height:48px;padding:12px 8px;text-decoration:underline">あとで選ぶ</button>' +
     "</div></div>";
 }
+/* チケット発売一覧: 先着は発売開始が今日〜7日以内、抽選は受付中（締切あり）だけ。
+   参加・参加予定済みの公演は出さない。日時は日本時間の壁時計で比べる */
+function ticketSalesHtml(events) {
+  var now = new Date();
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  var parse = function (v) {
+    var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    if (!m) return null;
+    return { date: m[1] + "-" + m[2] + "-" + m[3], hm: m[4] + ":" + m[5],
+      t: new Date(m[1] + "-" + m[2] + "-" + m[3] + "T" + m[4] + ":" + m[5] + ":00").getTime() };
+  };
+  var items = [];
+  events.forEach(function (e) {
+    if (!Array.isArray(e.sales) || !e.sales.length) return;
+    var rec = getRec(e.id);
+    if (rec.attended || rec.planned) return;
+    e.sales.forEach(function (sale) {
+      if (!sale || typeof sale !== "object") return;
+      var type = String(sale.type || ""), start = parse(sale.start), end = parse(sale.end);
+      if (type.indexOf("抽選") >= 0) {
+        if (!start || !end || start.t > now.getTime() || now.getTime() > end.t) return;
+        items.push({ e: e, sale: sale, kind: "lottery", when: end, sortT: end.t });
+      } else if (type.indexOf("先着") >= 0) {
+        if (!start || start.date < today || start.t > now.getTime() + 7 * 86400000) return;
+        if (end && now.getTime() > end.t) return;
+        items.push({ e: e, sale: sale, kind: "sale", when: start, started: start.t <= now.getTime(),
+          sortT: start.t <= now.getTime() ? now.getTime() : start.t });
+      }
+    });
+  });
+  if (!items.length) return "";
+  items.sort(function (a, b) { return a.sortT - b.sortT || a.e.date.localeCompare(b.e.date); });
+  var rel = function (date) {
+    if (date === today) return "今日";
+    var tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    var tmrStr = tmr.getFullYear() + "-" + pad(tmr.getMonth() + 1) + "-" + pad(tmr.getDate());
+    if (date === tmrStr) return "明日";
+    return Number(date.slice(5, 7)) + "/" + Number(date.slice(8, 10));
+  };
+  var cards = items.map(function (it) {
+    var e = it.e, sale = it.sale;
+    var isLot = it.kind === "lottery";
+    var chip = isLot ? "抽選受付中"
+      : it.started ? "発売中・先着" : rel(it.when.date) + "発売・先着";
+    var chipBg = isLot ? "#7c5cd6" : it.started ? "#e34850" : "var(--accent)";
+    var big = isLot
+      ? rel(it.when.date) + " " + it.when.hm + '<span style="font-size:.8125rem"> まで</span>'
+      : rel(it.when.date) + " " + it.when.hm + '<span style="font-size:.8125rem">〜</span>';
+    var url = /^https:\/\//.test(String(sale.url || "")) ? sale.url
+      : /^https:\/\//.test(String(e.url || "")) ? e.url : "";
+    var price = typeof sale.price === "number" ? "¥" + sale.price.toLocaleString("ja-JP") : "";
+    var line = [sale.name ? esc(sale.name) : "", price].filter(Boolean).join(" ｜ ");
+    return '<article style="flex:0 0 min(248px,76vw);width:min(248px,76vw);min-width:0;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;border:2px solid #262019;border-radius:18px;padding:14px;background:linear-gradient(180deg,var(--paper,#fff),var(--paper2,#fdf6e3));box-shadow:3px 3px 0 rgba(38,32,25,.85)">' +
+      '<div style="display:flex;align-items:center;gap:8px">' +
+      '<span style="background:' + chipBg + ';color:#fff;font-size:.75rem;font-weight:800;border:2px solid #262019;border-radius:999px;padding:2px 10px">' + chip + "</span>" +
+      '<span class="xs dim" style="margin-left:auto">' + fmtDate(e.date) + "</span></div>" +
+      '<p class="num black" style="margin:10px 0 0;font-size:1.375rem;line-height:1.2;color:var(--accent)">' + big + "</p>" +
+      '<p class="bold" style="margin:8px 0 0;line-height:1.45;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + esc(e.title) + "</p>" +
+      (e.venue ? '<p class="small dim" style="margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">📍 ' + esc(e.venue) + "</p>" : "") +
+      (line ? '<p class="small" style="margin:8px 0 0;background:var(--paper2,#fdf6e3);border:1.5px dashed rgba(38,32,25,.35);border-radius:10px;padding:6px 9px;line-height:1.5">' + line + "</p>" : "") +
+      '<div style="flex:1"></div>' +
+      (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" ' +
+        'style="display:block;margin-top:12px;text-align:center;text-decoration:none;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent-bright,var(--accent)));border:2px solid #262019;border-radius:999px;padding:9px 12px;box-shadow:2px 2px 0 rgba(38,32,25,.85)">' +
+        (isLot ? "申し込みページへ ›" : "チケットページへ ›") + "</a>" : "") +
+      "</article>";
+  }).join("");
+  return '<section class="paper pad" style="overflow:hidden;min-width:0" aria-label="チケット発売">' +
+    '<div style="display:flex;align-items:center;gap:10px"><span class="burst">🎫 チケット発売</span>' +
+    '<span class="num bold" style="color:var(--accent)">' + items.length + '件</span>' +
+    (items.length > 1 ? '<span class="xs dim" style="margin-left:auto">横にスクロール →</span>' : "") + "</div>" +
+    '<div style="display:flex;gap:12px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;padding:14px 2px 8px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch">' + cards + "</div>" +
+    '<p class="xs dim" style="margin:6px 0 0">先着は7日以内の発売開始、抽選は受付中のものだよ。参加・参加予定にした公演は出ないよ。</p></section>';
+}
 function recordHtml(events, stats) {
   var h = '<div class="stack record-view">';
   /* 推しメン未選択の人だけ、推しメン欄を一番上に出す */
@@ -2585,6 +2660,7 @@ function recordHtml(events, stats) {
       cardActionsHtml(next, true) +
       "</section>";
   }
+  h += ticketSalesHtml(events);
   var rows = [
     ["参加した現場", stats.attendedCount + " / " + events.length + " 公演"],
     ["参加予定", stats.plannedCount + " 公演"],
