@@ -114,6 +114,29 @@ async function authCodeHash(request) {
 // /api/book/<group>[/create] を処理する。該当しないパスは404 JSONを返す。
 export async function handleBookApi(request, env) {
   const url = new URL(request.url);
+  // 匿名の利用人数計測（画面には出さない）。ランダムIDのハッシュだけを日別に数える。
+  if (url.pathname === "/api/visit") {
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+    if (!env.DB) return json({ ok: false }, 503);
+    try {
+      const body = await request.json().catch(() => null);
+      const group = body && body.group, vid = body && body.vid;
+      if (!GROUPS.has(group) || typeof vid !== "string" || vid.length < 8 || vid.length > 64) {
+        return json({ error: "bad_data" }, 400);
+      }
+      const day = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+      const hash = await sha256Hex("genba-techo-visit:" + group + ":" + vid);
+      await env.DB.prepare(
+        "CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, group_id TEXT NOT NULL, visitor_hash TEXT NOT NULL, PRIMARY KEY (day, group_id, visitor_hash))"
+      ).run();
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO visits (day, group_id, visitor_hash) VALUES (?1, ?2, ?3)"
+      ).bind(day, group, hash).run();
+      return json({ ok: true });
+    } catch (e) {
+      return json({ ok: false }, 500);
+    }
+  }
   const m = url.pathname.match(/^\/api\/book\/([a-z0-9-]+)(\/create)?$/);
   if (!m) return json({ error: "not_found" }, 404);
   const group = m[1];

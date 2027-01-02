@@ -4,7 +4,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // サーバー保存API（復旧コード方式）。記録はD1に預かる。
-    if (url.pathname.startsWith("/api/book/")) {
+    if (url.pathname.startsWith("/api/book/") || url.pathname === "/api/visit") {
       return handleBookApi(request, env);
     }
     // 公演予定データのプロキシ。配信元にCORSが無いため同一オリジンで中継し、

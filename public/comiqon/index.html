@@ -3638,7 +3638,22 @@ function resultHtml(events, stats) {
     '<section class="xs dim" style="padding:0 8px 8px;line-height:1.7">' +
     "<p style=\"margin:0\">これは非公式のファンメイド記録帳だよ。公式とは関係ないよ。</p>" +
     '<p style="margin:4px 0 0">こみっきゅおん！出演の2027年公演を取り込んでいるよ。' +
-    "特典会のみ・チェキ会のみの現場も「特典会」バッジ付きで含まれるよ。</p></section>" +
+    "特典会のみ・チェキ会のみの現場も「特典会」バッジ付きで含まれるよ。</p>" +
+    '<details style="margin-top:12px"><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer" class="small black">利用規約・プライバシー</summary>' +
+    '<div style="margin-top:8px;line-height:1.8">' +
+    "<p style=\"margin:0\"><b>利用規約</b></p>" +
+    "<p style=\"margin:4px 0 0\">・現場手帳2027は、ファンが個人で作った非公式の記録帳だよ。こみっきゅおん！の運営・所属事務所とは関係ないよ。</p>" +
+    "<p style=\"margin:4px 0 0\">・基本無料で使えるよ。内容は予告なく変更・終了することがあるよ。</p>" +
+    "<p style=\"margin:4px 0 0\">・公演日程・セトリなどの情報は、間違いや変更があるかもしれないよ。行く前に公式の告知で確認してね。</p>" +
+    "<p style=\"margin:4px 0 0\">・グループ名・メンバー名・曲名・ジャケット画像などの権利は、それぞれの権利者に帰属するよ。権利者の方で問題があれば info@dol-navi.com まで連絡してね。確認して対応するよ。</p>" +
+    "<p style=\"margin:4px 0 0\">・記録の消失など、この手帳の利用で生じた損害について、運営者は責任を負わないよ。大事な記録は書き出しでバックアップしてね。</p>" +
+    "<p style=\"margin:12px 0 0\"><b>プライバシー</b></p>" +
+    "<p style=\"margin:4px 0 0\">・記録はまずこの端末の中（ブラウザ）に保存されるよ。アカウント登録は不要で、名前やメールアドレスは集めていないよ。</p>" +
+    "<p style=\"margin:4px 0 0\">・「サーバー保存」を始めた場合だけ、復旧コードのハッシュ（元のコードは保存しないよ）と記録データをサーバーに保存するよ。別の端末で復元するために使うよ。</p>" +
+    "<p style=\"margin:4px 0 0\">・写メ・動画はこの端末の中だけに保存されて、サーバーには送られないよ。</p>" +
+    "<p style=\"margin:4px 0 0\">・サーバー保存の記録は、マイページからいつでも削除できるよ。復旧コードをなくすと復元できないから、大切に保管してね。</p>" +
+    "<p style=\"margin:4px 0 0\">・保存した記録を第三者に販売したり、広告に使ったりはしないよ。利用人数の把握のため、個人を特定できないランダムIDのハッシュだけを匿名で数えるよ。</p>" +
+    "</div></details></section>" +
     "</div>";
   return h;
 }
@@ -4279,6 +4294,20 @@ loadEvents();
 loadSetlists();
 loadSongLinks();
 initSync();
+/* 匿名の利用人数計測（1日1回だけ。画面には出さない） */
+try {
+  var visitDay = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  if (localStorage.getItem("comiqon-genba-2027-visit-day") !== visitDay) {
+    var vid = localStorage.getItem("comiqon-genba-2027-vid");
+    if (!vid) {
+      vid = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+      localStorage.setItem("comiqon-genba-2027-vid", vid);
+    }
+    localStorage.setItem("comiqon-genba-2027-visit-day", visitDay);
+    fetch("/api/visit", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ group: "comiqon", vid: vid }), keepalive: true }).catch(function () {});
+  }
+} catch (e) {}
 /* ホーム画面追加（PWA）用のService Worker。公開版ドメインと同一オリジンの時だけ登録でき、
    違う環境（このプレビュー等）では失敗するので静かに無視する。記録の保存先は変えない。 */
 if ("serviceWorker" in navigator) {
