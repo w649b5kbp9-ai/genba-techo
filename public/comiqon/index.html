@@ -2052,7 +2052,7 @@ var ACHIEVEMENT_GROUPS = [
     { id: "song-10", name: "曲を10曲回収", desc: "参加した現場で10種類の曲を聴く", metric: "songsCollected", threshold: 10, unit: "曲", tier: "bronze" },
     { id: "song-25", name: "曲を25曲回収", desc: "参加した現場で25種類の曲を聴く", metric: "songsCollected", threshold: 25, unit: "曲", tier: "silver" },
     { id: "song-30", name: "曲を30曲回収", desc: "参加した現場で30種類の曲を聴く", metric: "songsCollected", threshold: 30, unit: "曲", tier: "gold" },
-    { id: "song-all", name: "全曲回収", desc: "セトリで確認できる全ての曲を参加した現場で聴く", metric: "songsAll", threshold: 1, unit: "回", tier: "gold" }
+    { id: "song-all", name: "全曲回収", desc: "全35曲を参加した現場で聴く", metric: "songsAll", threshold: 1, unit: "回", tier: "gold" }
   ] }
 ];
 var TOKYO_VENUE_WORDS = ["東京", "渋谷", "新宿", "品川", "池袋", "秋葉原", "上野", "浅草", "六本木", "赤坂", "銀座",
@@ -2253,15 +2253,9 @@ function achievementMetrics(events) {
       };
     })(),
     songsAll: (function () {
-      /* セトリで確認できる全曲を回収できたか。全曲数が分からない間は未達成のまま */
-      var all = {}, heard = {};
-      setlistItems.forEach(function (item) {
-        (item.songs || []).forEach(function (song) {
-          var t = songTitleOf(song);
-          if (t && !isSeTitle(t) && !isNamedSeTitle(t) && !isMcTitle(t)) all[t] = true;
-        });
-      });
-      var allCount = Object.keys(all).length;
+      /* 全曲回収の分母は全35曲で固定（セトリが増えても変わらない） */
+      var heard = {};
+      var allCount = 35;
       var doneDate = null;
       attended.forEach(function (e) {
         if (effectiveParticipation(e, getRec(e.id)) === "tokuten") return;
