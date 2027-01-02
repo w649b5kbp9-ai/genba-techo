@@ -1377,6 +1377,19 @@ function songTitleOf(song) {
   if (song && typeof song === "object") return String(song.t || song.title || song.name || "").trim();
   return "";
 }
+function isSeTitle(title) {
+  /* 無名SEはセトリに書くが、披露した曲の統計・曲回収実績・曲を聞くには入れない */
+  return /^(se|endse|opening\s*se|オープニングse)$/i.test(String(title || "").trim());
+}
+function isMcTitle(title) {
+  /* MCもセトリに書くが、統計・曲回収実績・曲を聞くには入れない */
+  return /^(mc|ＭＣ)(\s*[（(].*[）)])?$/i.test(String(title || "").trim());
+}
+function isNamedSeTitle(title) {
+  /* SE-SAISONのような名前付きSEは、披露した曲の統計にも曲回収実績にも入れない。裏データとして披露回数だけ記録する */
+  return /^se\s*[-ー–—:：〜~（(]/i.test(String(title || "").trim()) ||
+    /^endse\s*[（(]/i.test(String(title || "").trim());
+}
 /* 公演に照合できたセトリを返す。ID一致を優先し、同日類似は1対1で割り当てる */
 var setlistAssign = {}; /* eventId -> item */
 function rebuildSetlistAssignments() {
@@ -1669,9 +1682,16 @@ function setlistHtml(e) {
   if (!sl) return "";
   var h = '<div class="setlist"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
     '<p class="small black" style="margin:0">セトリ</p>' + playlistButtonHtml("event", e.id) + "</div><ol>" +
-    sl.songs.map(function (song, i) {
-      return '<li><span class="no">' + (i + 1) + "</span><span>" + esc(song) + "</span></li>";
-    }).join("") + "</ol>";
+    (function () {
+      var no = 0;
+      return sl.songs.map(function (song) {
+        var t = songTitleOf(song);
+        if (isSeTitle(t)) return '<li><span class="no">SE</span><span>' + esc(t) + "</span></li>";
+        if (isMcTitle(t)) return '<li><span class="no">MC</span><span>' + esc(t) + "</span></li>";
+        no += 1;
+        return '<li><span class="no">' + no + "</span><span>" + esc(song) + "</span></li>";
+      }).join("");
+    })() + "</ol>";
   return h + "</div>";
 }
 
@@ -1758,6 +1778,7 @@ function computeStats(events) {
           shows += 1;
           var seen = {};
           sl.songs.forEach(function (song) {
+            if (isSeTitle(songTitleOf(song)) || isNamedSeTitle(songTitleOf(song)) || isMcTitle(songTitleOf(song))) return;
             total += 1;
             var entry = map[song] || (map[song] = { name: song, count: 0, shows: 0, lastDate: "" });
             entry.count += 1;
@@ -1777,6 +1798,19 @@ function computeStats(events) {
         })),
         all: collect(events)
       };
+    })(),
+    /* 裏データ: 名前付きSEの披露回数（画面には出さない） */
+    namedSeCounts: (function () {
+      var map = {};
+      events.forEach(function (e) {
+        var sl = setlistFor(e);
+        if (!sl) return;
+        sl.songs.forEach(function (song) {
+          var t = songTitleOf(song);
+          if (isNamedSeTitle(t)) map[t] = (map[t] || 0) + 1;
+        });
+      });
+      return map;
     })(),
     nextEvent: nextEvent
   };
@@ -2205,7 +2239,7 @@ function achievementMetrics(events) {
         if (!item || !Array.isArray(item.songs)) return;
         item.songs.forEach(function (song) {
           var t = songTitleOf(song);
-          if (t && !seen[t]) { seen[t] = true; total++; }
+          if (t && !isSeTitle(t) && !isNamedSeTitle(t) && !isMcTitle(t) && !seen[t]) { seen[t] = true; total++; }
         });
         series.push({ date: e.date, total: total });
       });
@@ -2224,7 +2258,7 @@ function achievementMetrics(events) {
       setlistItems.forEach(function (item) {
         (item.songs || []).forEach(function (song) {
           var t = songTitleOf(song);
-          if (t) all[t] = true;
+          if (t && !isSeTitle(t) && !isNamedSeTitle(t) && !isMcTitle(t)) all[t] = true;
         });
       });
       var allCount = Object.keys(all).length;
@@ -2235,7 +2269,7 @@ function achievementMetrics(events) {
         if (!item || !Array.isArray(item.songs)) return;
         item.songs.forEach(function (song) {
           var t = songTitleOf(song);
-          if (t) heard[t] = true;
+          if (t && !isSeTitle(t) && !isNamedSeTitle(t) && !isMcTitle(t)) heard[t] = true;
         });
         if (!doneDate && allCount > 0 && Object.keys(heard).length >= allCount) doneDate = e.date;
       });
@@ -4003,7 +4037,7 @@ document.addEventListener("click", function (ev) {
     } else {
       var ev = allEvents().filter(function (x) { return x.id === id; })[0];
       var sl = ev && setlistFor(ev);
-      if (ev && sl) showPlaylist(fmtDate(ev.date) + " " + ev.title + " セトリ", sl.songs.map(songTitleOf).filter(Boolean));
+      if (ev && sl) showPlaylist(fmtDate(ev.date) + " " + ev.title + " セトリ", sl.songs.map(songTitleOf).filter(function (t) { return t && !isSeTitle(t) && !isMcTitle(t); }));
     }
   }
   else if (act === "playlist-download") {
